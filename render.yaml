@@ -4,7 +4,7 @@ services:
     runtime: python
     plan: free
     buildCommand: pip install -r requirements.txt && python -m src.api.cli ingest
-    startCommand: streamlit run src/ui/app.py --server.port $PORT --server.address 0.0.0.0 --server.headless true
+    startCommand: streamlit run src/ui/app.py --server.port $PORT --server.address 0.0.0.0 --server.headless true --browser.gatherUsageStats false
     healthCheckPath: /_stcore/health
     envVars:
       - key: PYTHON_VERSION
@@ -25,3 +25,48 @@ services:
         value: 20
       - key: STRATUM_MIN_QUOTA
         value: 5
+      - key: ENGINE_PUBLIC_URL
+        sync: false
+      - key: N8N_WEBHOOK_URL
+        sync: false
+      - key: N8N_WEBHOOK_TOKEN
+        sync: false
+      - key: DEFAULT_REPORT_RECIPIENT
+        sync: false
+
+  - type: web
+    name: discovery-engine-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt && python -m src.api.cli ingest
+    startCommand: uvicorn src.api.app:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: LLM_PROVIDER
+        value: groq
+      - key: LLM_MODEL
+        value: qwen/qwen3.8-27b
+      - key: GROQ_BASE_URL
+        value: https://api.groq.com/openai/v1
+      - key: GROQ_API_KEY
+        sync: false
+      - key: EMBEDDING_PROVIDER
+        value: openai
+      - key: EMBEDDING_DIM
+        value: 384
+      - key: TOP_K
+        value: 20
+      - key: STRATUM_MIN_QUOTA
+        value: 5
+      - key: CORPUS_DIR
+        value: docs
+      - key: VECTOR_DIR
+        value: .store/chroma
+      - key: META_DB
+        value: .store/metadata.sqlite
+      - key: BM25_INDEX
+        value: .store/bm25.pkl
+      - key: CORPUS_FILE_FAMILIES
+        value: apps,play,google,export,uc,reddit,youtube,ir
