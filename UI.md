@@ -69,12 +69,13 @@ delivery workflow is configured once and stays hidden from end users.
 
    ```dotenv
    N8N_WEBHOOK_URL=https://<instance>.app.n8n.cloud/webhook/discovery-report
-   ENGINE_PUBLIC_URL=https://<your-tunnel>.trycloudflare.com
-   DEFAULT_REPORT_RECIPIENT=you@example.com
+   ENGINE_PUBLIC_URL=https://<public-api-host>
    ```
 
    `ENGINE_PUBLIC_URL` must be reachable by the delivery workflow, not from
-   this PC. For n8n Cloud, use a public tunnel to the local API.
+   this PC. Leave `DEFAULT_REPORT_RECIPIENT` unset so the field starts blank;
+   each user types the recipient before sending. Set it only if you want a
+   prefilled default address.
 4. Restart Streamlit. Users run a discovery, open **Reports & email**, enter
    a recipient email and click **Send email**. The UI returns immediately;
    the email arrives once the workflow finishes.

@@ -137,11 +137,10 @@ Config**.
 The same workflow also starts from the **Report Request** webhook node. Activate
 the workflow, copy the production webhook URL from that node, and put it in
 `.env` as `N8N_WEBHOOK_URL`. Also set `ENGINE_PUBLIC_URL` to the public address
-the workflow can use to reach this API (a Cloudflare tunnel URL in this setup)
-and `DEFAULT_REPORT_RECIPIENT`. These settings are hidden from end users. The
-Streamlit **Reports & email** tab shows only a recipient email field and a
-**Send email** button; it POSTs the chosen question, filters, `topK`, `dryRun`,
-and recipient to the configured workflow. **Workflow Config**
+the workflow can use to reach this API. These settings are hidden from end
+users. The Streamlit **Reports & email** tab shows only a recipient email field
+and a **Send email** button; it POSTs the chosen question, filters, `topK`,
+`dryRun`, and recipient to the configured workflow. **Workflow Config**
 reads those values from the webhook body, falling back to safe defaults for
 manual runs. See `UI.md` for details. The webhook URL should be kept private.
 

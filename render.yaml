@@ -31,8 +31,6 @@ services:
         sync: false
       - key: N8N_WEBHOOK_TOKEN
         sync: false
-      - key: DEFAULT_REPORT_RECIPIENT
-        sync: false
 
   - type: web
     name: discovery-engine-api
