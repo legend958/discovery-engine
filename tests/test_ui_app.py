@@ -46,12 +46,20 @@ def test_streamlit_app_renders_without_exceptions() -> None:
     assert "Strictly customer-side only" not in rendered
     assert "Opportunities" not in rendered
     assert "n8n" not in rendered.lower()
+    assert not any(f"q{number}" in rendered for number in range(1, 9))
 
     finding_select = next(select for select in app.selectbox if select.label == "Finding")
-    assert finding_select.options[0] == "All eight findings"
+    assert finding_select.options[0] == "All findings"
     assert all("?" not in option for option in finding_select.options)
+    assert all(
+        not any(f"q{number}" in option for number in range(1, 9))
+        for option in finding_select.options
+    )
     assert any(
-        DISCOVERY_FINDING_TITLES["q1"] in option for option in finding_select.options
+        DISCOVERY_FINDING_TITLES["q1"] == option for option in finding_select.options
+    )
+    assert not any(
+        text_area.label == "Candidate ideas to screen" for text_area in app.text_area
     )
 
 

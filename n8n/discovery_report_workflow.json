@@ -81,12 +81,6 @@
               "type": "object"
             },
             {
-              "id": "60e68f73-0906-4ad0-8750-f82e4b9457ae",
-              "name": "candidateIdeas",
-              "value": "={{ $json.body && $json.body.candidateIdeas ? $json.body.candidateIdeas : [] }}",
-              "type": "array"
-            },
-            {
               "id": "a21a9256-9e54-4c5b-be0e-e40934638615",
               "name": "includeOpportunities",
               "value": "={{ $json.body && $json.body.includeOpportunities !== undefined ? $json.body.includeOpportunities : true }}",
@@ -109,7 +103,7 @@
         "sendBody": true,
         "contentType": "json",
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ question_id: $('Workflow Config').first().json.questionId, filters: $('Workflow Config').first().json.filters, include_opportunities: $('Workflow Config').first().json.includeOpportunities, dry_run: $('Workflow Config').first().json.dryRun, top_k: $('Workflow Config').first().json.topK, candidate_ideas: $('Workflow Config').first().json.candidateIdeas }) }}",
+        "jsonBody": "={{ JSON.stringify({ question_id: $('Workflow Config').first().json.questionId, filters: $('Workflow Config').first().json.filters, include_opportunities: $('Workflow Config').first().json.includeOpportunities, dry_run: $('Workflow Config').first().json.dryRun, top_k: $('Workflow Config').first().json.topK }) }}",
         "options": {}
       },
       "id": "b20b07b3-ac1c-460b-b177-6bb611af9543",
@@ -222,7 +216,7 @@
     },
     {
       "parameters": {
-        "content": "## Setup\n\n**For UI-triggered runs:** activate the workflow and paste the **production webhook URL** from **Report Request** into the Streamlit UI (or `.env` as `N8N_WEBHOOK_URL`). The UI sends baseUrl, recipient, dryRun, topK, questionId, filters, candidateIdeas and includeOpportunities; **Workflow Config** uses those values with safe fallbacks.\n\n**For manual runs:** edit **Workflow Config** placeholders: `baseUrl` must be a public URL n8n can reach, `recipient` a real address, `dryRun` true for offline or false for Groq, `topK` usually 20.\n\n**Send Report**: create/select a Gmail OAuth2 credential (Gmail API, `gmail.send` scope).\n\nNo API keys or credential IDs are stored in this file.",
+        "content": "## Setup\n\n**For UI-triggered runs:** activate the workflow and paste the **production webhook URL** from **Report Request** into the Streamlit UI (or `.env` as `N8N_WEBHOOK_URL`). The UI sends baseUrl, recipient, dryRun, topK, questionId, filters and includeOpportunities; **Workflow Config** uses those values with safe fallbacks.\n\n**For manual runs:** edit **Workflow Config** placeholders: `baseUrl` must be a public URL n8n can reach, `recipient` a real address, `dryRun` true for offline or false for Groq, `topK` usually 20.\n\n**Send Report**: create/select a Gmail OAuth2 credential (Gmail API, `gmail.send` scope).\n\nNo API keys or credential IDs are stored in this file.",
         "height": 500,
         "width": 440,
         "color": 3

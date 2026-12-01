@@ -28,15 +28,15 @@ python -m src.api.cli ingest
   It shows corpus cleaning counts, the seven recurring customer problem
   clusters, their platform/category distributions, and a traceable verbatim
   quote with `doc_id`, platform, city, category and source URL where available.
-- Choose one answer-led finding or all eight discovery findings. The UI shows
-  titles that state each finding; the original research questions remain in
-  the analysis prompts and exports for auditability.
+- Choose one answer-led finding or all discovery findings. The dropdown and
+  insights show titles that state each finding; internal `q1`–`q8` identifiers
+  and the original research questions remain in analysis prompts and audit
+  records only, not in the UI or downloadable reports.
 - Apply city, service category, household type, and acquisition-channel filters.
 - Select `top-k` for retrieval.
 - Run with the live Groq analyst or the deterministic offline analyst.
-- Rank customer-side opportunities and screen candidate ideas through the
-  constraint gate. Results are available in the full run JSON and ZIP bundle;
-  they are not shown in a separate tab.
+- Rank customer-side opportunities through the built-in constraint gate.
+  Ranking artifacts are not shown in a separate tab, ZIP bundle or full run JSON.
 - Browse the **entire** indexed corpus in the **Data explorer** tab: search
   text/doc ids/URLs, filter by platform, city, service category, rating and
   verbatim availability, page through results, see corpus-shape charts, and

@@ -282,6 +282,22 @@ def _html(run: AnalyzeResponse) -> str:
     return "\n".join(parts)
 
 
+def _public_distribution(distribution: dict[str, Any]) -> dict[str, Any]:
+    """Expose evidence counts by finding title instead of internal q-ids."""
+    public = {
+        key: value
+        for key, value in distribution.items()
+        if key not in {"by_question"}
+    }
+    by_question = distribution.get("by_question", {})
+    if isinstance(by_question, dict):
+        public["by_finding"] = {
+            finding_title(question_id): value
+            for question_id, value in by_question.items()
+        }
+    return public
+
+
 def build_report(run: AnalyzeResponse, *, format: ReportFormat = "html") -> ReportResponse:
     """Build a subject/body payload; the caller decides how to deliver it."""
     markdown = format == "markdown"
@@ -295,6 +311,6 @@ def build_report(run: AnalyzeResponse, *, format: ReportFormat = "html") -> Repo
         ),
         headline_count=sum(1 for insight in run.insights if insight.status == "answered"),
         evidence_entry_count=len(run.evidence_log),
-        evidence_distribution=dict(run.evidence_distribution),
+        evidence_distribution=_public_distribution(run.evidence_distribution),
         observability_gaps=list(run.observability_gaps),
     )

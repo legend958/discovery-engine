@@ -230,8 +230,7 @@ def _render_insights(result: DiscoveryRun) -> None:
         with st.container(border=True):
             st.markdown(f"### {finding_title(insight.question_id)}")
             st.caption(
-                f"{insight.question_id} · {insight.status} · "
-                f"{len(insight.claims)} cited claim(s)"
+                f"{insight.status} · {len(insight.claims)} cited claim(s)"
             )
             st.markdown(insight.answer or "_No answer returned._")
             if insight.segment_filters:
@@ -484,7 +483,6 @@ def _render_reports(
             top_k=int(controls["top_k"]),
             question_id=str(controls["question_id"]),
             filters=controls["filters"],
-            candidate_ideas=controls["candidate_ideas"],
             include_opportunities=bool(controls["include_opportunities"]),
         )
         with st.spinner("Sending report..."):
@@ -549,9 +547,7 @@ def main() -> None:
             "Finding",
             ["all", *QUESTION_SPECS],
             format_func=lambda value: (
-                "All eight findings"
-                if value == "all"
-                else f"{value} · {finding_title(value)}"
+                "All findings" if value == "all" else finding_title(value)
             ),
         )
         top_k = st.slider("Retrieval top-k", min_value=5, max_value=40, value=settings.top_k)
@@ -566,11 +562,6 @@ def main() -> None:
             "current chunk metadata; they are reported as unavailable filters."
         )
         include_opportunities = st.checkbox("Rank opportunities", value=True)
-        candidate_text = st.text_area(
-            "Candidate ideas to screen",
-            placeholder="offer a discount\nlaunch a membership",
-            help="Each line is passed through the customer-side constraint gate.",
-        )
         run_clicked = st.button(
             "Run discovery", type="primary", width="stretch"
         )
@@ -603,16 +594,12 @@ def main() -> None:
         filters["household_type"] = household_type.strip()
     if acquisition_channel.strip():
         filters["acquisition_channel"] = acquisition_channel.strip()
-    candidate_ideas = [
-        line.strip() for line in candidate_text.splitlines() if line.strip()
-    ]
     controls: dict[str, object] = {
         "question_id": question_id,
         "filters": filters,
         "top_k": top_k,
         "include_opportunities": include_opportunities,
         "dry_run": not use_groq,
-        "candidate_ideas": candidate_ideas,
     }
 
     if run_clicked:
@@ -627,7 +614,6 @@ def main() -> None:
                         top_k=top_k,
                         include_opportunities=include_opportunities,
                         dry_run=not use_groq,
-                        candidate_ideas=candidate_ideas,
                         settings=settings,
                         retriever=cached_retriever(),
                     )

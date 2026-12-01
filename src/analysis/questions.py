@@ -8,6 +8,7 @@ from here so the runner and prompts cannot drift apart.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from typing import Any, Literal
 
@@ -192,6 +193,24 @@ DISCOVERY_FINDING_TITLES: dict[str, str] = {
 def finding_title(question_id: str) -> str:
     """Return the answer-led UI title for a discovery workflow."""
     return DISCOVERY_FINDING_TITLES.get(question_id, f"Discovery finding {question_id}")
+
+
+_INTERNAL_FINDING_ID = re.compile(r"(?:^|:)q[1-8](?=:|$)")
+_INTERNAL_RUN_PREFIX = re.compile(r"^(?:streamlit|run-[^:]+):")
+
+
+def display_evidence_id(value: str) -> str:
+    """Remove internal run and q-number prefixes from a user-facing id."""
+    text = str(value or "")
+    text = _INTERNAL_RUN_PREFIX.sub("", text)
+    text = _INTERNAL_FINDING_ID.sub("", text)
+    return text.lstrip(":") or "—"
+
+
+def finding_from_evidence_id(value: str) -> str:
+    """Resolve an evidence id to its answer-led finding title, without q-numbers."""
+    match = re.search(r"(?:^|:)(q[1-8])(?=:|$)", str(value or ""))
+    return finding_title(match.group(1)) if match else "—"
 
 
 # Only these filters exist as indexed metadata on ChunkRecord today. The other

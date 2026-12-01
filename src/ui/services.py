@@ -23,7 +23,13 @@ from src.analysis.analyst import build_analyst
 from src.analysis.evidence_log import EvidenceLedgerError, EvidenceLog
 from src.analysis.gaps import is_customer_chunk
 from src.analysis.models import EvidenceEntry, Insight, RankingResult
-from src.analysis.questions import QUESTION_SPECS, finding_title, split_filters
+from src.analysis.questions import (
+    QUESTION_SPECS,
+    display_evidence_id,
+    finding_from_evidence_id,
+    finding_title,
+    split_filters,
+)
 from src.analysis.ranker import build_opportunities
 from src.analysis.runner import DiscoveryRunner
 from src.api.report import build_report
@@ -46,8 +52,8 @@ from src.rag.stratified import StratifiedRetriever, build_stratified_retriever
 
 
 def clean_evidence_id(value: str) -> str:
-    """Hide the internal Streamlit run prefix from evidence identifiers."""
-    return value.removeprefix("streamlit:")
+    """Hide internal run and q-number prefixes from evidence identifiers."""
+    return display_evidence_id(value)
 
 
 @dataclass(frozen=True)
@@ -339,7 +345,6 @@ def run_discovery(
     top_k: int,
     include_opportunities: bool = True,
     dry_run: bool = False,
-    candidate_ideas: Sequence[str] = (),
     settings: Settings | None = None,
     retriever: StratifiedRetriever | None = None,
 ) -> DiscoveryRun:
@@ -369,7 +374,6 @@ def run_discovery(
         ranking = build_opportunities(
             insights,
             reviewed_chunks=reviewed_chunks,
-            candidate_ideas=list(candidate_ideas),
         )
 
     evidence_log = EvidenceLog()
@@ -426,7 +430,6 @@ def _write_csv(headers: Sequence[str], rows: Sequence[Sequence[Any]]) -> str:
 def insights_csv(insights: Sequence[Insight]) -> str:
     """CSV with one row per grounded claim/citation pair."""
     headers = (
-        "question_id",
         "finding_title",
         "status",
         "observation_status",
@@ -448,7 +451,6 @@ def insights_csv(insights: Sequence[Insight]) -> str:
             for citation in citation_rows:
                 rows.append(
                     [
-                        insight.question_id,
                         finding_title(insight.question_id),
                         insight.status,
                         claim.observation_status,
@@ -537,7 +539,7 @@ def rejected_ideas_csv(ranking: RankingResult | None) -> str:
 def evidence_log_csv(entries: Sequence[EvidenceEntry]) -> str:
     """CSV of the layered 1:1 evidence ledger."""
     headers = (
-        "insight_id",
+        "finding",
         "claim_id",
         "theme_id",
         "score_id",
@@ -552,7 +554,7 @@ def evidence_log_csv(entries: Sequence[EvidenceEntry]) -> str:
     )
     rows = [
         [
-            clean_evidence_id(entry.insight_id),
+            finding_from_evidence_id(entry.insight_id),
             clean_evidence_id(entry.claim_id),
             entry.theme_id or "",
             entry.score_id or "",
@@ -577,7 +579,7 @@ def run_json(result: DiscoveryRun) -> str:
         "analyst_error": result.analyst_error,
         "evidence_log_error": result.evidence_log_error,
         "retrieval": {
-            "question_id": result.retrieval.question_id,
+            "finding": finding_title(result.retrieval.question_id),
             "top_k": result.retrieval.top_k,
             "strata": result.retrieval.strata,
             "platforms": result.retrieval.platforms,
@@ -586,7 +588,17 @@ def run_json(result: DiscoveryRun) -> str:
             "stratified_one_star": result.retrieval.stratified_one_star,
             "raw_one_star": result.retrieval.raw_one_star,
         },
-        "insights": [insight.model_dump() for insight in result.insights],
+        "insights": [
+            {
+                key: value
+                for key, value in {
+                    "finding_title": finding_title(insight.question_id),
+                    **insight.model_dump(),
+                }.items()
+                if key not in {"question_id", "question"}
+            }
+            for insight in result.insights
+        ],
     }
     return json.dumps(payload, indent=2)
 
@@ -697,7 +709,6 @@ def report_request_payload(
     top_k: int,
     question_id: str = "all",
     filters: dict[str, str] | None = None,
-    candidate_ideas: Sequence[str] = (),
     include_opportunities: bool = True,
 ) -> dict[str, Any]:
     """Payload accepted by the n8n Webhook node in discovery_report_workflow.json."""
@@ -708,7 +719,6 @@ def report_request_payload(
         "topK": top_k,
         "questionId": question_id,
         "filters": dict(filters or {}),
-        "candidateIdeas": list(candidate_ideas),
         "includeOpportunities": include_opportunities,
     }
 

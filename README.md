@@ -141,7 +141,7 @@ the workflow can use to reach this API (a Cloudflare tunnel URL in this setup)
 and `DEFAULT_REPORT_RECIPIENT`. These settings are hidden from end users. The
 Streamlit **Reports & email** tab shows only a recipient email field and a
 **Send email** button; it POSTs the chosen question, filters, `topK`, `dryRun`,
-candidate ideas and recipient to the configured workflow. **Workflow Config**
+and recipient to the configured workflow. **Workflow Config**
 reads those values from the webhook body, falling back to safe defaults for
 manual runs. See `UI.md` for details. The webhook URL should be kept private.
 

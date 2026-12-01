@@ -170,8 +170,11 @@ def test_csv_exports_include_verbatim_quotes_and_rejection_reasons(tmp_path: Any
     )
     assert TEXT_ONE in evidence_text
     assert "streamlit:" not in evidence_text
-    assert "q1:c1" in evidence_text
-    assert clean_evidence_id("streamlit:q1:c1") == "q1:c1"
+    assert "finding,claim_id" in evidence_text
+    assert "Customers expect a clear, pressure-free close to service" in evidence_text
+    assert ",c1," in evidence_text
+    assert "q1" not in evidence_text
+    assert clean_evidence_id("streamlit:q1:c1") == "c1"
 
 
 def test_markdown_table_handles_empty_and_pipe_values() -> None:
@@ -186,7 +189,7 @@ def test_markdown_table_handles_empty_and_pipe_values() -> None:
     assert "| _ | _ |" in empty
 
 
-def test_run_discovery_uses_injected_services_and_screens_ideas(
+def test_run_discovery_uses_injected_services_without_candidate_ideas(
     tmp_path: Any, monkeypatch: Any
 ) -> None:
     settings = _settings(tmp_path)
@@ -239,7 +242,6 @@ def test_run_discovery_uses_injected_services_and_screens_ideas(
         top_k=2,
         include_opportunities=True,
         dry_run=True,
-        candidate_ideas=["offer a discount"],
         settings=settings,
     )
 
@@ -251,7 +253,7 @@ def test_run_discovery_uses_injected_services_and_screens_ideas(
     assert result.retrieval.raw_one_star == 1
     assert result.retrieval.stratified_one_star == 1
     assert result.ranking is not None
-    assert any(
+    assert not any(
         "offer a discount" in idea.idea for idea in result.ranking.rejected_ideas
     )
 
@@ -349,6 +351,8 @@ def test_report_builders_and_n8n_request(
     assert TEXT_ONE in html and TEXT_ONE in markdown
     assert "plumbing customers in Bengaluru" in html
     assert "**Target segment:** plumbing customers in Bengaluru" in markdown
+    assert not any(f"q{number}" in html for number in range(1, 9))
+    assert not any(f"q{number}" in markdown for number in range(1, 9))
 
     bundle = report_bundle_zip(result)
     with zipfile.ZipFile(io.BytesIO(bundle)) as archive:
@@ -367,6 +371,8 @@ def test_report_builders_and_n8n_request(
     assert "ranking" not in exported_json
     assert "opportunities" not in exported_json
     assert "rejected_ideas" not in exported_json
+    assert "question_id" not in exported_json
+    assert not any(f"q{number}" in json.dumps(exported_json) for number in range(1, 9))
 
     payload = report_request_payload(
         recipient="reader@example.com",
@@ -374,7 +380,6 @@ def test_report_builders_and_n8n_request(
         dry_run=True,
         top_k=5,
         filters={"city": "Bengaluru"},
-        candidate_ideas=["offer a discount"],
     )
     assert payload["baseUrl"] == "https://engine.example"
     assert payload["filters"] == {"city": "Bengaluru"}

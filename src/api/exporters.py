@@ -7,6 +7,11 @@ import io
 import json
 from typing import Any, Iterable, Sequence
 
+from src.analysis.questions import (
+    display_evidence_id,
+    finding_from_evidence_id,
+    finding_title,
+)
 from src.api.schemas import (
     CitationSchema,
     EvidenceEntrySchema,
@@ -16,8 +21,7 @@ from src.api.schemas import (
 )
 
 INSIGHT_HEADERS: tuple[str, ...] = (
-    "question_id",
-    "question",
+    "finding_title",
     "status",
     "observation_status",
     "statement",
@@ -60,7 +64,7 @@ OPPORTUNITY_HEADERS: tuple[str, ...] = (
 )
 
 EVIDENCE_HEADERS: tuple[str, ...] = (
-    "insight_id",
+    "finding",
     "claim_id",
     "theme_id",
     "score_id",
@@ -133,8 +137,7 @@ def export_insights(
             for citation in citations:
                 rows.append(
                     [
-                        insight.question_id,
-                        insight.question,
+                        finding_title(insight.question_id),
                         insight.status,
                         claim.observation_status,
                         claim.statement,
@@ -211,8 +214,8 @@ def export_evidence_log(
     """Layered evidence ledger CSV with full traceability fields."""
     rows = [
         [
-            entry.insight_id,
-            entry.claim_id,
+            finding_from_evidence_id(entry.insight_id),
+            display_evidence_id(entry.claim_id),
             entry.theme_id or "",
             entry.score_id or "",
             *_citation_row(entry.citation),

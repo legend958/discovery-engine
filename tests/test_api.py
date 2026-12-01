@@ -162,10 +162,15 @@ def test_csv_exports_include_verbatim_quotes_and_rejections(
     run: AnalyzeResponse,
 ) -> None:
     insights_text = export_insights(run.insights).decode("utf-8")
-    assert "doc_id,chunk_id,source_platform,city,service_category,source_url" in insights_text
+    assert insights_text.startswith(
+        "finding_title,status,observation_status,statement,doc_id,chunk_id,"
+        "source_platform,city,service_category,source_url"
+    )
     assert "verbatim_quote" in insights_text
     assert TEXT_ONE in insights_text
     assert TEXT_TWO in insights_text
+    assert "question_id" not in insights_text
+    assert not any(f"q{number}" in insights_text for number in range(1, 9))
 
     opportunities_text = export_opportunities(
         run.opportunities, run.rejected_ideas
@@ -179,7 +184,7 @@ def test_csv_exports_include_verbatim_quotes_and_rejections(
     assert "target_segment" in rows[0]
 
     evidence_text = export_evidence_log(run.evidence_log).decode("utf-8")
-    assert "insight_id,claim_id,theme_id,score_id,doc_id" in evidence_text
+    assert "finding,claim_id,theme_id,score_id,doc_id" in evidence_text
     assert TEXT_ONE in evidence_text
 
 
@@ -196,6 +201,11 @@ def test_report_payload_is_gmail_ready_without_sending_email(
     assert "Verbatim evidence" in markdown.body
     assert "Target segment" in markdown.body
     assert TEXT_ONE[:20] in markdown.body
+    assert "by_question" not in markdown.evidence_distribution
+    assert "by_finding" in markdown.evidence_distribution
+    assert not any(f"q{number}" in markdown.body for number in range(1, 9))
+    html = build_report(run, format="html")
+    assert not any(f"q{number}" in html.body for number in range(1, 9))
 
     html_report = build_report(run, format="html")
     assert html_report.content_type == "text/html; charset=utf-8"

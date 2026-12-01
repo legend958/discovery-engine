@@ -153,7 +153,6 @@ def test_workflow_json_is_wired_for_import() -> None:
         "include_opportunities",
         "dry_run",
         "top_k",
-        "candidate_ideas",
     ):
         assert key in analyze["jsonBody"]
 
@@ -166,11 +165,12 @@ def test_workflow_json_is_wired_for_import() -> None:
         "topK",
         "questionId",
         "filters",
-        "candidateIdeas",
         "includeOpportunities",
     ):
         assert f'"{name}"' in config
     assert "you@example.com" in config
+    assert "candidateIdeas" not in config
+    assert "candidate_ideas" not in analyze["jsonBody"]
 
     for name, binary_property in BINARY_PROPERTIES.items():
         params = nodes[name]["parameters"]
