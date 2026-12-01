@@ -1,0 +1,10 @@
+# Secrets and local state
+.env
+.store/
+data/
+.streamlit/secrets.toml
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+.pytest_cache/

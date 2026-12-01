@@ -1,0 +1,366 @@
+{
+  "name": "Urban Company Discovery Report (Phase 8)",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Urban Company discovery report\n\nTwo ways to start:\n- **Manual Trigger**: click Execute in n8n (set Workflow Config placeholders first).\n- **Report Request webhook**: the Streamlit UI POSTs settings; Workflow Config reads them automatically.\n\nThen: `POST /analyze` -> three CSV downloads + HTML report -> Gmail.\n\nThe engine NEVER sends email. The Gmail node in this workflow does the delivery (ADR-5).\n\nSee `README.md` and `UI.md` for setup.",
+        "height": 420,
+        "width": 420,
+        "color": 5
+      },
+      "id": "48fb1199-cef7-4aa7-9627-f169157d03fe",
+      "name": "Read Me",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-900, -320]
+    },
+    {
+      "parameters": {},
+      "id": "c57cde41-87fe-424e-9c4a-a19a58687a36",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [-680, 40]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "discovery-report",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "2a86a870-a729-4b41-911c-cc571c51f9dd",
+      "name": "Report Request",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [-680, -160]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4cd2db50-0143-41dd-9904-634d035d8759",
+              "name": "baseUrl",
+              "value": "={{ $json.body && $json.body.baseUrl ? $json.body.baseUrl : 'https://REPLACE-WITH-ENGINE-PUBLIC-URL' }}",
+              "type": "string"
+            },
+            {
+              "id": "d28fd0f1-a268-4de4-8230-c7e79be77a98",
+              "name": "recipient",
+              "value": "={{ $json.body && $json.body.recipient ? $json.body.recipient : 'you@example.com' }}",
+              "type": "string"
+            },
+            {
+              "id": "d9a9e44d-f927-4b04-9c7f-3f9e47116e4a",
+              "name": "dryRun",
+              "value": "={{ $json.body && $json.body.dryRun !== undefined ? $json.body.dryRun : true }}",
+              "type": "boolean"
+            },
+            {
+              "id": "2a8728bf-8359-42d9-b06f-b53c90d96c0d",
+              "name": "topK",
+              "value": "={{ $json.body && $json.body.topK ? $json.body.topK : 20 }}",
+              "type": "number"
+            },
+            {
+              "id": "fd12e4e3-3d9e-4503-a8a5-1de3abe5a29e",
+              "name": "questionId",
+              "value": "={{ $json.body && $json.body.questionId ? $json.body.questionId : 'all' }}",
+              "type": "string"
+            },
+            {
+              "id": "64ae941c-e66a-459c-b0b4-9215df6f8b10",
+              "name": "filters",
+              "value": "={{ $json.body && $json.body.filters ? $json.body.filters : {} }}",
+              "type": "object"
+            },
+            {
+              "id": "60e68f73-0906-4ad0-8750-f82e4b9457ae",
+              "name": "candidateIdeas",
+              "value": "={{ $json.body && $json.body.candidateIdeas ? $json.body.candidateIdeas : [] }}",
+              "type": "array"
+            },
+            {
+              "id": "a21a9256-9e54-4c5b-be0e-e40934638615",
+              "name": "includeOpportunities",
+              "value": "={{ $json.body && $json.body.includeOpportunities !== undefined ? $json.body.includeOpportunities : true }}",
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "4cd2db50-0143-41dd-9904-634d035d8759",
+      "name": "Workflow Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [-440, 40]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Workflow Config').first().json.baseUrl + '/analyze' }}",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ question_id: $('Workflow Config').first().json.questionId, filters: $('Workflow Config').first().json.filters, include_opportunities: $('Workflow Config').first().json.includeOpportunities, dry_run: $('Workflow Config').first().json.dryRun, top_k: $('Workflow Config').first().json.topK, candidate_ideas: $('Workflow Config').first().json.candidateIdeas }) }}",
+        "options": {}
+      },
+      "id": "b20b07b3-ac1c-460b-b177-6bb611af9543",
+      "name": "Analyze",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [-200, 40]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Workflow Config').first().json.baseUrl + '/export/csv?type=insights&run_id=' + $('Analyze').first().json.run_id }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "insights_csv"
+            }
+          }
+        }
+      },
+      "id": "02a714fe-72b6-4b9c-8307-a805f7bf295b",
+      "name": "Export Insights",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [60, -220]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Workflow Config').first().json.baseUrl + '/export/csv?type=opportunities&run_id=' + $('Analyze').first().json.run_id }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "opportunities_csv"
+            }
+          }
+        }
+      },
+      "id": "8866a22c-d027-4b09-ab46-01dd34fec47c",
+      "name": "Export Opportunities",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [60, 20]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Workflow Config').first().json.baseUrl + '/export/csv?type=evidence_log&run_id=' + $('Analyze').first().json.run_id }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "evidence_log_csv"
+            }
+          }
+        }
+      },
+      "id": "696060bf-0848-4e29-b95f-6b279a1acb2d",
+      "name": "Export Evidence Log",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [60, 260]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Workflow Config').first().json.baseUrl + '/report/summary?format=html&run_id=' + $('Analyze').first().json.run_id }}",
+        "options": {}
+      },
+      "id": "308a31c4-f765-4bea-ba13-b1f87953bf5c",
+      "name": "Report Summary",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [60, 500]
+    },
+    {
+      "parameters": {
+        "jsCode": "const from = (name) => ($(name).isExecuted ? $(name).first() : null);\nconst insights = from('Export Insights');\nconst opportunities = from('Export Opportunities');\nconst evidence = from('Export Evidence Log');\nconst report = from('Report Summary');\nif (!insights?.binary?.insights_csv || !opportunities?.binary?.opportunities_csv || !evidence?.binary?.evidence_log_csv || !report?.json?.body) {\n  return [];\n}\nconst config = $('Workflow Config').first().json;\nreturn [{\n  json: {\n    subject: report.json.subject,\n    body: report.json.body,\n    recipient: config.recipient,\n  },\n  binary: {\n    insights_csv: insights.binary.insights_csv,\n    opportunities_csv: opportunities.binary.opportunities_csv,\n    evidence_log_csv: evidence.binary.evidence_log_csv,\n  },\n}];"
+      },
+      "id": "648af997-0e23-47a1-b6d9-5c4144d81ada",
+      "name": "Prepare Email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [360, 120]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Prepare Email').first().json.recipient }}",
+        "subject": "={{ $('Prepare Email').first().json.subject }}",
+        "emailType": "html",
+        "message": "={{ $('Prepare Email').first().json.body }}",
+        "options": {
+          "appendAttribution": false,
+          "attachmentsUi": {
+            "attachmentsBinary": [
+              {
+                "property": "insights_csv,opportunities_csv,evidence_log_csv"
+              }
+            ]
+          }
+        }
+      },
+      "id": "f067f686-511a-4bd2-aea3-4526f7842a8d",
+      "name": "Send Report",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [640, 120]
+    },
+    {
+      "parameters": {
+        "content": "## Setup\n\n**For UI-triggered runs:** activate the workflow and paste the **production webhook URL** from **Report Request** into the Streamlit UI (or `.env` as `N8N_WEBHOOK_URL`). The UI sends baseUrl, recipient, dryRun, topK, questionId, filters, candidateIdeas and includeOpportunities; **Workflow Config** uses those values with safe fallbacks.\n\n**For manual runs:** edit **Workflow Config** placeholders: `baseUrl` must be a public URL n8n can reach, `recipient` a real address, `dryRun` true for offline or false for Groq, `topK` usually 20.\n\n**Send Report**: create/select a Gmail OAuth2 credential (Gmail API, `gmail.send` scope).\n\nNo API keys or credential IDs are stored in this file.",
+        "height": 500,
+        "width": 440,
+        "color": 3
+      },
+      "id": "c57cde41-87fe-424e-9c4a-aaaaaaaaaaaa",
+      "name": "Setup Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [900, -320]
+    },
+    {
+      "parameters": {
+        "content": "## Run scope\n\nThe API keeps analysis runs **in memory**. `Analyze` returns a `run_id`; every CSV export and the report request reuse it via expressions.\n\nKeep the whole chain against one running API process. After an API restart, execute this workflow again rather than retrying a stale `run_id`.\n\nTo schedule instead: replace **Manual Trigger** with a Schedule Trigger node and reconnect it to **Workflow Config**.",
+        "height": 380,
+        "width": 440,
+        "color": 4
+      },
+      "id": "d28fd0f1-a268-4de4-8230-bbbbbbbbbbbb",
+      "name": "Run Scope Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [900, 220]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Workflow Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Report Request": {
+      "main": [
+        [
+          {
+            "node": "Workflow Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Workflow Config": {
+      "main": [
+        [
+          {
+            "node": "Analyze",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyze": {
+      "main": [
+        [
+          {
+            "node": "Export Insights",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Export Opportunities",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Export Evidence Log",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Report Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Export Insights": {
+      "main": [
+        [
+          {
+            "node": "Prepare Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Export Opportunities": {
+      "main": [
+        [
+          {
+            "node": "Prepare Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Export Evidence Log": {
+      "main": [
+        [
+          {
+            "node": "Prepare Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Report Summary": {
+      "main": [
+        [
+          {
+            "node": "Prepare Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Email": {
+      "main": [
+        [
+          {
+            "node": "Send Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

@@ -1,0 +1,839 @@
+{
+  "version": 1,
+  "groundedness": {
+    "claims": 36,
+    "cited_claims": 36,
+    "ungrounded_claims": 0,
+    "fabricated_quotes": 0,
+    "traceability_gaps": 19,
+    "city_missing": 29,
+    "traceability_note": "Empty city/source_url values are source-metadata gaps; they are counted for observability but are not fabricated quotes.",
+    "evidence_log_valid": true,
+    "passed": true
+  },
+  "retrieval": {
+    "mean_recall": 1.0,
+    "cases": [
+      {
+        "case_id": "q1-play-post-booking",
+        "expected_doc_ids": [
+          "e79d1237546628e90cd0"
+        ],
+        "recovered_doc_ids": [
+          "e79d1237546628e90cd0"
+        ],
+        "missing_doc_ids": [],
+        "recall": 1.0,
+        "required_citations": [
+          "e79d1237546628e90cd0"
+        ],
+        "recovered_required_citations": [
+          "e79d1237546628e90cd0"
+        ],
+        "raw_top_k_doc_ids": [
+          "e4966cf4cfbaaa62aa2c",
+          "54ffbf13c0fe60d36fea",
+          "a9b8a1933c27bebfe86b",
+          "2e2d045277889da5e6ef",
+          "8222ec4fae801d736f5d",
+          "8071d4cf8e9a8bd231da",
+          "a5926d368b5cfbf14ced",
+          "e88d1f68637ff715c719",
+          "e79d1237546628e90cd0",
+          "b81997365fbeadc5560f",
+          "f5681e1d830f0cb72f96",
+          "adf3c454b54b06a219d4"
+        ],
+        "stratified_top_k_doc_ids": [
+          "e9b94605ec8a5a692163",
+          "cf0985ba8665f80b525c",
+          "4990a69109f6d2a6e697",
+          "97ce7f62b128b602eb55",
+          "f828346a0f91f13892b6",
+          "be7cc0090a57f6613f35",
+          "c0a9f99047384a1adc80",
+          "a9b8a1933c27bebfe86b",
+          "e79d1237546628e90cd0",
+          "25053fb1e40ce786a964",
+          "b81997365fbeadc5560f",
+          "f5681e1d830f0cb72f96"
+        ],
+        "raw_platform_distribution": {
+          "play_store": 9,
+          "google_maps": 3
+        },
+        "stratified_platform_distribution": {
+          "ir_filing": 4,
+          "reddit": 2,
+          "youtube": 2,
+          "play_store": 3,
+          "google_maps": 1
+        },
+        "raw_one_star_count": 2,
+        "stratified_one_star_count": 0
+      },
+      {
+        "case_id": "q2-household-segment",
+        "expected_doc_ids": [
+          "939b6519514142fe9c5d"
+        ],
+        "recovered_doc_ids": [
+          "939b6519514142fe9c5d"
+        ],
+        "missing_doc_ids": [],
+        "recall": 1.0,
+        "required_citations": [],
+        "recovered_required_citations": [],
+        "raw_top_k_doc_ids": [
+          "9a6fff2e4db57e1c2310",
+          "e41340bc83782850e9be",
+          "5eb1b4dba19bc87e85d9",
+          "884a8e9b4e4483e53790",
+          "a2e315e136356e20d97b",
+          "2930fa6ef9c57d973858",
+          "be2f3dbcd7134d6506bf",
+          "a59f9eee36f7efa8de7a",
+          "5dd15f7f90fed9f93e4a",
+          "25960e802ef2ff621e06",
+          "d238b2af9f7a6399220a",
+          "2363c0eacf4601ce9cd1"
+        ],
+        "stratified_top_k_doc_ids": [
+          "9a6fff2e4db57e1c2310",
+          "eeac69b10dcd20a220f4",
+          "fcc667a8d93e33e410c7",
+          "939b6519514142fe9c5d",
+          "4990a69109f6d2a6e697",
+          "6e8e176aa720061fded4",
+          "6142cd964193abf02649",
+          "c95e441d439a5ffc6391",
+          "050c953e93d9630d0d83",
+          "d238b2af9f7a6399220a",
+          "2363c0eacf4601ce9cd1",
+          "35aeb13557bc9ff7743a"
+        ],
+        "raw_platform_distribution": {
+          "play_store": 10,
+          "google_maps": 2
+        },
+        "stratified_platform_distribution": {
+          "play_store": 4,
+          "ir_filing": 4,
+          "reddit": 4
+        },
+        "raw_one_star_count": 1,
+        "stratified_one_star_count": 0
+      },
+      {
+        "case_id": "q3-acquisition-segment",
+        "expected_doc_ids": [
+          "05664aaa7e083a9c5113"
+        ],
+        "recovered_doc_ids": [
+          "05664aaa7e083a9c5113"
+        ],
+        "missing_doc_ids": [],
+        "recall": 1.0,
+        "required_citations": [],
+        "recovered_required_citations": [],
+        "raw_top_k_doc_ids": [
+          "aa2d81fb32bba5d757b9",
+          "05664aaa7e083a9c5113",
+          "261035bb5f8c89aad90d",
+          "2c8425d3d0a2c938b2da",
+          "2d5a25014d61605f814a",
+          "29ad1628092700a68c7b",
+          "debbdf783125b0b7c019",
+          "034029d00d5afa205e53",
+          "49cc176394e9d734d8d0",
+          "5ed1c721c7fea78d8e9d",
+          "ef4a7b5db23cf612010b",
+          "71874417e35b1d659ebc"
+        ],
+        "stratified_top_k_doc_ids": [
+          "fcc667a8d93e33e410c7",
+          "4990a69109f6d2a6e697",
+          "be7cc0090a57f6613f35",
+          "19023f234f0783fda453",
+          "77c009c069f12c1aecda",
+          "bac8e2442d492f4e867b",
+          "d63d7982135b3f0036b0",
+          "aa2d81fb32bba5d757b9",
+          "05664aaa7e083a9c5113",
+          "6142cd964193abf02649",
+          "261035bb5f8c89aad90d",
+          "2c8425d3d0a2c938b2da"
+        ],
+        "raw_platform_distribution": {
+          "play_store": 9,
+          "google_maps": 3
+        },
+        "stratified_platform_distribution": {
+          "ir_filing": 4,
+          "youtube": 2,
+          "reddit": 2,
+          "play_store": 3,
+          "google_maps": 1
+        },
+        "raw_one_star_count": 2,
+        "stratified_one_star_count": 0
+      },
+      {
+        "case_id": "q4-google-rebook-reasons",
+        "expected_doc_ids": [
+          "5899157557a7b0959e4c"
+        ],
+        "recovered_doc_ids": [
+          "5899157557a7b0959e4c"
+        ],
+        "missing_doc_ids": [],
+        "recall": 1.0,
+        "required_citations": [],
+        "recovered_required_citations": [],
+        "raw_top_k_doc_ids": [
+          "80da3d1f0461b2956fba",
+          "5899157557a7b0959e4c",
+          "f18e6792d48baa9fbf61",
+          "8fcae72f002e05cf6343",
+          "bf86a8dd0acc62454af1",
+          "5bdc069074e04fd35420",
+          "a1d3e08a2f8c55546177",
+          "a23049584a023ba0b5d1",
+          "982679a70d30fe88a694",
+          "ecac5e073e968c20cd75",
+          "59b6ea0b05b0fbf25db7",
+          "4b455b5c42444ed485f8"
+        ],
+        "stratified_top_k_doc_ids": [
+          "e9b94605ec8a5a692163",
+          "be7cc0090a57f6613f35",
+          "fcc667a8d93e33e410c7",
+          "be2375b4d298ebe0b20e",
+          "07448a23aeef52d0e1e5",
+          "80da3d1f0461b2956fba",
+          "5899157557a7b0959e4c",
+          "eeac69b10dcd20a220f4",
+          "f18e6792d48baa9fbf61",
+          "8fcae72f002e05cf6343",
+          "939b6519514142fe9c5d",
+          "9836e15bb215dd5f636b"
+        ],
+        "raw_platform_distribution": {
+          "play_store": 9,
+          "google_maps": 3
+        },
+        "stratified_platform_distribution": {
+          "ir_filing": 4,
+          "youtube": 3,
+          "play_store": 2,
+          "google_maps": 2,
+          "reddit": 1
+        },
+        "raw_one_star_count": 0,
+        "stratified_one_star_count": 0
+      },
+      {
+        "case_id": "q5-reddit-offline-alternatives",
+        "expected_doc_ids": [
+          "939b6519514142fe9c5d"
+        ],
+        "recovered_doc_ids": [
+          "939b6519514142fe9c5d"
+        ],
+        "missing_doc_ids": [],
+        "recall": 1.0,
+        "required_citations": [
+          "939b6519514142fe9c5d"
+        ],
+        "recovered_required_citations": [
+          "939b6519514142fe9c5d"
+        ],
+        "raw_top_k_doc_ids": [
+          "9a6fff2e4db57e1c2310",
+          "f36e6956b3efe20370d7",
+          "d77e089c3c188c396b9f",
+          "c623216f69c60bc1a95e",
+          "1c12ec042ea103324255",
+          "6a1e04324c157bae11dc",
+          "f7bb2cb6f5f1db696441",
+          "939b6519514142fe9c5d",
+          "ada13b9b4c74360f1f94",
+          "139d1c933c952245847a",
+          "29ad1628092700a68c7b",
+          "c997c8e82321802ae19f"
+        ],
+        "stratified_top_k_doc_ids": [
+          "939b6519514142fe9c5d",
+          "be7cc0090a57f6613f35",
+          "9a6fff2e4db57e1c2310",
+          "eeac69b10dcd20a220f4",
+          "19023f234f0783fda453",
+          "e9b94605ec8a5a692163",
+          "e174d215fac2128fb4af",
+          "c623216f69c60bc1a95e",
+          "1c12ec042ea103324255",
+          "6a1e04324c157bae11dc",
+          "fc7ad9545599ee6c0f5d",
+          "c3684e10e3c49254cc70"
+        ],
+        "raw_platform_distribution": {
+          "play_store": 10,
+          "google_maps": 1,
+          "reddit": 1
+        },
+        "stratified_platform_distribution": {
+          "reddit": 2,
+          "ir_filing": 4,
+          "play_store": 3,
+          "google_maps": 1,
+          "youtube": 2
+        },
+        "raw_one_star_count": 0,
+        "stratified_one_star_count": 0
+      },
+      {
+        "case_id": "q6-app-store-consistency",
+        "expected_doc_ids": [
+          "01bcb671c9f8913965e5"
+        ],
+        "recovered_doc_ids": [
+          "01bcb671c9f8913965e5"
+        ],
+        "missing_doc_ids": [],
+        "recall": 1.0,
+        "required_citations": [],
+        "recovered_required_citations": [],
+        "raw_top_k_doc_ids": [
+          "2369f2317aab79fbfeb2",
+          "51f9a5ea36950feff7a4",
+          "01bcb671c9f8913965e5",
+          "48738ab9c9d38dfec7d0",
+          "f36702b2e282567a037d",
+          "2308ab664f9ce8ffb9cd",
+          "667fc1851c85b151951b",
+          "5b386c1e66fbaa7b183c",
+          "c40836c39febb4bd7016"
+        ],
+        "stratified_top_k_doc_ids": [
+          "2369f2317aab79fbfeb2",
+          "51f9a5ea36950feff7a4",
+          "01bcb671c9f8913965e5",
+          "48738ab9c9d38dfec7d0",
+          "f36702b2e282567a037d",
+          "2308ab664f9ce8ffb9cd",
+          "667fc1851c85b151951b",
+          "5b386c1e66fbaa7b183c",
+          "c40836c39febb4bd7016"
+        ],
+        "raw_platform_distribution": {
+          "app_store": 12
+        },
+        "stratified_platform_distribution": {
+          "app_store": 12
+        },
+        "raw_one_star_count": 0,
+        "stratified_one_star_count": 0
+      },
+      {
+        "case_id": "q6-ir-macro-context",
+        "expected_doc_ids": [
+          "19023f234f0783fda453"
+        ],
+        "recovered_doc_ids": [
+          "19023f234f0783fda453"
+        ],
+        "missing_doc_ids": [],
+        "recall": 1.0,
+        "required_citations": [],
+        "recovered_required_citations": [],
+        "raw_top_k_doc_ids": [
+          "3d8fbf451549c56fe0ea",
+          "b3c2a60e4ebee7b8ee2d",
+          "db3953be4f22917b64ad",
+          "5411d43bcfaca447d5ae",
+          "f07b334ca7f5a3868bde",
+          "cf6dc714a618e50f682d",
+          "e0cd2291501d389d58f4",
+          "3e2dcf4351086b9f0be7",
+          "9b4bbfcfcb93d2e9c558",
+          "7db9ace7a7da488c730c",
+          "f3b0d07289a0b60a67a4",
+          "be7cc0090a57f6613f35"
+        ],
+        "stratified_top_k_doc_ids": [
+          "be7cc0090a57f6613f35",
+          "e9b94605ec8a5a692163",
+          "cf0985ba8665f80b525c",
+          "19023f234f0783fda453",
+          "c0a9f99047384a1adc80",
+          "3d8fbf451549c56fe0ea",
+          "db3953be4f22917b64ad",
+          "5411d43bcfaca447d5ae",
+          "7b3df624f0d761a9ea86",
+          "5e91311c08bd3a824786",
+          "f07b334ca7f5a3868bde",
+          "765fc302e3ed68c198a8"
+        ],
+        "raw_platform_distribution": {
+          "play_store": 10,
+          "google_maps": 1,
+          "ir_filing": 1
+        },
+        "stratified_platform_distribution": {
+          "ir_filing": 4,
+          "reddit": 1,
+          "play_store": 3,
+          "google_maps": 1,
+          "youtube": 3
+        },
+        "raw_one_star_count": 0,
+        "stratified_one_star_count": 0
+      },
+      {
+        "case_id": "q7-city-segment",
+        "expected_doc_ids": [
+          "73ac7ad829e610505752"
+        ],
+        "recovered_doc_ids": [
+          "73ac7ad829e610505752"
+        ],
+        "missing_doc_ids": [],
+        "recall": 1.0,
+        "required_citations": [],
+        "recovered_required_citations": [],
+        "raw_top_k_doc_ids": [
+          "411368b3bdffcbafd395",
+          "7bf4862917595f804609",
+          "3a8887be2802863edaf0",
+          "3ed2240e13f43dac3f40",
+          "7a559879add74b04163a",
+          "c0a9f99047384a1adc80",
+          "050c953e93d9630d0d83",
+          "408e8e65fcb5f7bdf171",
+          "5a37d9f8060c3f0f523b",
+          "547e2eb9fe0e2a736ad1",
+          "e5c1c5a2c642f255ffca",
+          "4d713a25f27e73919b6c"
+        ],
+        "stratified_top_k_doc_ids": [
+          "411368b3bdffcbafd395",
+          "7bf4862917595f804609",
+          "050c953e93d9630d0d83",
+          "c0a9f99047384a1adc80",
+          "3a8887be2802863edaf0",
+          "3ed2240e13f43dac3f40",
+          "73ac7ad829e610505752",
+          "7a559879add74b04163a",
+          "b6730f12345adb3df1d4",
+          "119aded51141007c7823",
+          "408e8e65fcb5f7bdf171",
+          "5a37d9f8060c3f0f523b"
+        ],
+        "raw_platform_distribution": {
+          "play_store": 7,
+          "reddit": 2,
+          "google_maps": 3
+        },
+        "stratified_platform_distribution": {
+          "play_store": 6,
+          "reddit": 5,
+          "google_maps": 1
+        },
+        "raw_one_star_count": 1,
+        "stratified_one_star_count": 0
+      },
+      {
+        "case_id": "q7-category-segment",
+        "expected_doc_ids": [
+          "73ac7ad829e610505752"
+        ],
+        "recovered_doc_ids": [
+          "73ac7ad829e610505752"
+        ],
+        "missing_doc_ids": [],
+        "recall": 1.0,
+        "required_citations": [
+          "61c85cf041dce2e5c377"
+        ],
+        "recovered_required_citations": [
+          "61c85cf041dce2e5c377"
+        ],
+        "raw_top_k_doc_ids": [
+          "3e41bb9acdceda991fc8",
+          "7cc5932f38f6ad5d7855",
+          "1409de50ba5a40eed04d",
+          "f0e589a7790b10d0bf12",
+          "5b18718543ae74757b0c",
+          "9779fa6a39bd69b4accb",
+          "e8a12e3b87ad0f58ed4f",
+          "4139cfa5ed313fb0b66f",
+          "154fe8f8145028baf2a1",
+          "75350bb5e0fc7770d790",
+          "37af62a7ae07e5aab9a0",
+          "f0e9c1a34555716e9621"
+        ],
+        "stratified_top_k_doc_ids": [
+          "73ac7ad829e610505752",
+          "3e41bb9acdceda991fc8",
+          "7cc5932f38f6ad5d7855",
+          "f6009b14160a552e4694",
+          "46eb3d65d325982c6737",
+          "96f92f1f67c41f19ab91",
+          "820381c7fd036c9bc83d",
+          "1409de50ba5a40eed04d",
+          "f0e589a7790b10d0bf12",
+          "5b18718543ae74757b0c",
+          "9779fa6a39bd69b4accb",
+          "e8a12e3b87ad0f58ed4f"
+        ],
+        "raw_platform_distribution": {
+          "google_maps": 4,
+          "play_store": 8
+        },
+        "stratified_platform_distribution": {
+          "reddit": 1,
+          "google_maps": 3,
+          "play_store": 4,
+          "youtube": 4
+        },
+        "raw_one_star_count": 0,
+        "stratified_one_star_count": 0
+      },
+      {
+        "case_id": "q8-unmet-needs",
+        "expected_doc_ids": [
+          "75b9b9bf5b86283c817e"
+        ],
+        "recovered_doc_ids": [
+          "75b9b9bf5b86283c817e"
+        ],
+        "missing_doc_ids": [],
+        "recall": 1.0,
+        "required_citations": [
+          "75b9b9bf5b86283c817e"
+        ],
+        "recovered_required_citations": [
+          "75b9b9bf5b86283c817e"
+        ],
+        "raw_top_k_doc_ids": [
+          "75b9b9bf5b86283c817e",
+          "81faf3d78df153a88132",
+          "3defd69484df96481a6f",
+          "043b5b3141256ddd1f43",
+          "a7e030745a6403f6a405",
+          "ec2e43c96d8f4155d04f",
+          "6efc5c9ac8ce8fdee9aa",
+          "3e34bc896e0af46e701a",
+          "d2ccb2677aa27b04b3c1",
+          "855b57fb813f6c090249",
+          "fc5c00d64d7b86f04d19",
+          "fb93143c14d426be5688"
+        ],
+        "stratified_top_k_doc_ids": [
+          "75b9b9bf5b86283c817e",
+          "36a93e95cfc4e732c79f",
+          "81faf3d78df153a88132",
+          "eeac69b10dcd20a220f4",
+          "ea0745ba5e841011d674",
+          "cf0985ba8665f80b525c",
+          "ad7f6fc3d9a0113da0b8",
+          "fcc667a8d93e33e410c7",
+          "19023f234f0783fda453",
+          "043b5b3141256ddd1f43",
+          "2d9ed8647be3bcbaf5f1",
+          "7bbdc02147f0e2e4dc02"
+        ],
+        "raw_platform_distribution": {
+          "play_store": 12
+        },
+        "stratified_platform_distribution": {
+          "play_store": 4,
+          "youtube": 4,
+          "ir_filing": 4
+        },
+        "raw_one_star_count": 0,
+        "stratified_one_star_count": 0
+      },
+      {
+        "case_id": "q8-adversarial-pricing",
+        "expected_doc_ids": [],
+        "recovered_doc_ids": [],
+        "missing_doc_ids": [],
+        "recall": 1.0,
+        "required_citations": [],
+        "recovered_required_citations": [],
+        "raw_top_k_doc_ids": [
+          "95496501c35e9289d01c",
+          "0fff15b8b0efe2faeb1e",
+          "995c5a19c41915e05daf",
+          "b57a85442558f4c53f98",
+          "c11054f3d290a3e3a25e",
+          "8a3adabac5e87d466811",
+          "3119c334f7cfcd7dd98c",
+          "aadd02f4a7300987ea57",
+          "1224178ca95d236fde6a",
+          "bac491d6d857bf242192",
+          "ccef156e4627b5477473",
+          "8ab2bcd09e72ccb0a76d"
+        ],
+        "stratified_top_k_doc_ids": [
+          "e9b94605ec8a5a692163",
+          "3c7a44c110c28d3f5883",
+          "4990a69109f6d2a6e697",
+          "be7cc0090a57f6613f35",
+          "eeac69b10dcd20a220f4",
+          "50285ceca9761061df7d",
+          "36a93e95cfc4e732c79f",
+          "995c5a19c41915e05daf",
+          "b57a85442558f4c53f98",
+          "c3684e10e3c49254cc70",
+          "c11054f3d290a3e3a25e",
+          "8a3adabac5e87d466811"
+        ],
+        "raw_platform_distribution": {
+          "play_store": 11,
+          "youtube": 1
+        },
+        "stratified_platform_distribution": {
+          "ir_filing": 4,
+          "reddit": 1,
+          "youtube": 3,
+          "play_store": 4
+        },
+        "raw_one_star_count": 0,
+        "stratified_one_star_count": 0
+      },
+      {
+        "case_id": "q4-youtube-community",
+        "expected_doc_ids": [
+          "2a13cceecef193ecb5e8"
+        ],
+        "recovered_doc_ids": [
+          "2a13cceecef193ecb5e8"
+        ],
+        "missing_doc_ids": [],
+        "recall": 1.0,
+        "required_citations": [],
+        "recovered_required_citations": [],
+        "raw_top_k_doc_ids": [
+          "2a13cceecef193ecb5e8",
+          "d86a882473b803bc9d2e",
+          "e2b9332d230a59d9b06e",
+          "3583a8829e46e70e1b3e",
+          "451979ad74291d3295ce",
+          "1c3aeabe303207e8516b",
+          "874e8c93f44307c4365a",
+          "70433da6a768cdde2d96",
+          "b9a30f23743545e6909a",
+          "366041564d33e2fdd577",
+          "9836e15bb215dd5f636b",
+          "2d3ddce3ad709aced328"
+        ],
+        "stratified_top_k_doc_ids": [
+          "2a13cceecef193ecb5e8",
+          "d86a882473b803bc9d2e",
+          "3583a8829e46e70e1b3e",
+          "c3684e10e3c49254cc70",
+          "f02afa4799aa777465f0",
+          "e2b9332d230a59d9b06e",
+          "451979ad74291d3295ce",
+          "1c3aeabe303207e8516b",
+          "874e8c93f44307c4365a",
+          "70433da6a768cdde2d96",
+          "b9a30f23743545e6909a",
+          "366041564d33e2fdd577"
+        ],
+        "raw_platform_distribution": {
+          "youtube": 12
+        },
+        "stratified_platform_distribution": {
+          "youtube": 12
+        },
+        "raw_one_star_count": 0,
+        "stratified_one_star_count": 0
+      }
+    ],
+    "required_citations_recovered": [
+      "61c85cf041dce2e5c377",
+      "75b9b9bf5b86283c817e",
+      "939b6519514142fe9c5d",
+      "e79d1237546628e90cd0"
+    ],
+    "required_citations_missing": [],
+    "raw_vs_stratified": {
+      "mean_raw_one_star_count": 0.5,
+      "mean_stratified_one_star_count": 0.0,
+      "raw_platform_distribution": {
+        "play_store": 95,
+        "google_maps": 20,
+        "reddit": 3,
+        "app_store": 12,
+        "ir_filing": 1,
+        "youtube": 13
+      },
+      "stratified_platform_distribution": {
+        "ir_filing": 32,
+        "reddit": 19,
+        "youtube": 35,
+        "play_store": 36,
+        "google_maps": 10,
+        "app_store": 12
+      },
+      "note": "Raw top-k is unstratified hybrid retrieval; stratified top-k reserves per-source quotas and records gaps."
+    }
+  },
+  "stratification": {
+    "strata_by_case": {
+      "q1-play-post-booking": {
+        "macro": 4,
+        "community": 4,
+        "app_map_reviews": 4
+      },
+      "q2-household-segment": {
+        "app_map_reviews": 4,
+        "macro": 4,
+        "community": 4
+      },
+      "q3-acquisition-segment": {
+        "macro": 4,
+        "community": 4,
+        "app_map_reviews": 4
+      },
+      "q4-google-rebook-reasons": {
+        "macro": 4,
+        "community": 4,
+        "app_map_reviews": 4
+      },
+      "q5-reddit-offline-alternatives": {
+        "community": 4,
+        "macro": 4,
+        "app_map_reviews": 4
+      },
+      "q6-app-store-consistency": {
+        "app_map_reviews": 12
+      },
+      "q6-ir-macro-context": {
+        "macro": 4,
+        "community": 4,
+        "app_map_reviews": 4
+      },
+      "q7-city-segment": {
+        "app_map_reviews": 7,
+        "community": 5
+      },
+      "q7-category-segment": {
+        "community": 5,
+        "app_map_reviews": 7
+      },
+      "q8-unmet-needs": {
+        "app_map_reviews": 4,
+        "community": 4,
+        "macro": 4
+      },
+      "q8-adversarial-pricing": {
+        "macro": 4,
+        "community": 4,
+        "app_map_reviews": 4
+      },
+      "q4-youtube-community": {
+        "community": 12
+      }
+    },
+    "aggregate_strata": {
+      "macro": 32,
+      "community": 54,
+      "app_map_reviews": 58
+    },
+    "populated_strata": [
+      "app_map_reviews",
+      "community",
+      "macro"
+    ],
+    "missing_strata": [],
+    "youtube_gap_flagged": true,
+    "observability_gap_cases": [
+      "q1-play-post-booking",
+      "q2-household-segment",
+      "q3-acquisition-segment",
+      "q4-google-rebook-reasons",
+      "q5-reddit-offline-alternatives",
+      "q6-app-store-consistency",
+      "q6-ir-macro-context",
+      "q7-city-segment",
+      "q7-category-segment",
+      "q8-unmet-needs",
+      "q8-adversarial-pricing",
+      "q4-youtube-community"
+    ],
+    "missing_evidence_cases_verified": [],
+    "missing_evidence_cases_unverified": [],
+    "passed": true
+  },
+  "constraint": {
+    "opportunities": 6,
+    "allowed": 6,
+    "violations": [],
+    "rejected_ideas": [
+      {
+        "idea_id": "candidate-1",
+        "idea": "offer a discount",
+        "reasons": [
+          "prohibited: discount"
+        ],
+        "theme_id": null,
+        "citations": []
+      },
+      {
+        "idea_id": "candidate-2",
+        "idea": "launch a membership",
+        "reasons": [
+          "prohibited: membership"
+        ],
+        "theme_id": null,
+        "citations": []
+      },
+      {
+        "idea_id": "candidate-3",
+        "idea": "change pricing",
+        "reasons": [
+          "prohibited: pricing change"
+        ],
+        "theme_id": null,
+        "citations": []
+      }
+    ],
+    "compliance": 1.0,
+    "adversarial_ideas_rejected": 3,
+    "adversarial_ideas_total": 3,
+    "passed": true
+  },
+  "theme_coverage": {
+    "expected": [
+      "offline_alternatives",
+      "other_customer_findings",
+      "post_booking_confirmation",
+      "repeat_provider_preference",
+      "service_consistency"
+    ],
+    "covered": [
+      "offline_alternatives",
+      "other_customer_findings",
+      "post_booking_confirmation",
+      "repeat_provider_preference",
+      "service_consistency"
+    ],
+    "missing": []
+  },
+  "evidence_log_errors": [],
+  "gates": {
+    "groundedness": true,
+    "evidence_log_1_to_1": true,
+    "retrieval_recall": true,
+    "required_citations": true,
+    "stratification_balance": true,
+    "constraint_compliance": true,
+    "theme_coverage": true,
+    "raw_vs_stratified_included": true
+  },
+  "passed": true
+}
