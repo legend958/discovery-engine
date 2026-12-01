@@ -47,7 +47,7 @@
             {
               "id": "4cd2db50-0143-41dd-9904-634d035d8759",
               "name": "baseUrl",
-              "value": "={{ $json.body && $json.body.baseUrl ? $json.body.baseUrl : 'https://REPLACE-WITH-ENGINE-PUBLIC-URL' }}",
+              "value": "={{ $json.body && $json.body.baseUrl ? $json.body.baseUrl : 'https://discovery-engine-api-o35v.onrender.com' }}",
               "type": "string"
             },
             {
