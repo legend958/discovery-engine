@@ -29,6 +29,9 @@ def test_streamlit_app_renders_without_exceptions() -> None:
     assert "Review hygiene" in rendered
     assert "Top 7 problem clusters" in rendered
     assert "Ask a discovery question" in rendered
+    assert "Step 1 of 3" in rendered
+    assert "Step 2: Review the answer" in rendered
+    assert "Choose a question" in rendered
     assert "Data explorer" not in rendered
     assert "Evidence log" not in rendered
     assert "Retrieval & bias" not in rendered
