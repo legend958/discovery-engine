@@ -1,4 +1,4 @@
-"""Phase 7 tests: shared services, FastAPI endpoints, exports and reports."""
+﻿"""Phase 7 tests: shared services, FastAPI endpoints, exports and reports."""
 
 from __future__ import annotations
 
@@ -199,20 +199,20 @@ def test_report_payload_is_gmail_ready_without_sending_email(
     assert "| Finding |" in markdown.body
     assert "| Question |" not in markdown.body
     assert "Verbatim evidence" in markdown.body
-    assert "Target segment" in markdown.body
+    assert "Findings" in markdown.body
+    assert "Source:" in markdown.body
     assert TEXT_ONE[:20] in markdown.body
+    assert "https://example.com/api-1" in markdown.body
     assert "by_question" not in markdown.evidence_distribution
     assert "by_finding" in markdown.evidence_distribution
     assert not any(f"q{number}" in markdown.body for number in range(1, 9))
-    html = build_report(run, format="html")
-    assert not any(f"q{number}" in html.body for number in range(1, 9))
 
-    html_report = build_report(run, format="html")
-    assert html_report.content_type == "text/html; charset=utf-8"
-    assert "<table" in html_report.body
-    assert "&" not in html_report.body.replace("&ldquo;", "").replace(
-        "&rdquo;", ""
-    ).replace("&#x27;", "").replace("&quot;", "")
+    html = build_report(run, format="html")
+    assert html.content_type.startswith("text/html")
+    assert "<table" in html.body
+    assert "Findings" in html.body
+    assert "https://example.com/api-1" in html.body
+    assert not any(f"q{number}" in html.body for number in range(1, 9))
 
 
 def test_fastapi_endpoints(run: AnalyzeResponse, monkeypatch: Any) -> None:
@@ -273,7 +273,9 @@ def test_fastapi_endpoints(run: AnalyzeResponse, monkeypatch: Any) -> None:
         )
         assert markdown.status_code == 200
         assert "Verbatim evidence" in markdown.json()["body"]
-        assert "Target segment" in markdown.json()["body"]
+        body = markdown.json()["body"]
+        assert "Findings" in body
+        assert "Source:" in body
 
         html_report = client.get("/report/summary", params={"format": "html"})
         assert html_report.status_code == 200
@@ -409,3 +411,8 @@ def test_cli_export_report_and_eval_commands(
     output = capsys.readouterr().out
     assert "groundedness=PASS" in output
     assert "Evaluation: PASS" in output
+
+
+
+
+

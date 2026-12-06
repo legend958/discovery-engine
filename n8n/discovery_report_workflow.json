@@ -17,7 +17,10 @@
       "name": "Read Me",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [-900, -320]
+      "position": [
+        -900,
+        -320
+      ]
     },
     {
       "parameters": {},
@@ -25,7 +28,10 @@
       "name": "Manual Trigger",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
-      "position": [-680, 40]
+      "position": [
+        -680,
+        40
+      ]
     },
     {
       "parameters": {
@@ -38,7 +44,10 @@
       "name": "Report Request",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
-      "position": [-680, -160]
+      "position": [
+        -680,
+        -160
+      ]
     },
     {
       "parameters": {
@@ -94,7 +103,10 @@
       "name": "Workflow Config",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [-440, 40]
+      "position": [
+        -440,
+        40
+      ]
     },
     {
       "parameters": {
@@ -110,7 +122,10 @@
       "name": "Analyze",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [-200, 40]
+      "position": [
+        -200,
+        40
+      ]
     },
     {
       "parameters": {
@@ -129,7 +144,10 @@
       "name": "Export Insights",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [60, -220]
+      "position": [
+        60,
+        -220
+      ]
     },
     {
       "parameters": {
@@ -148,7 +166,10 @@
       "name": "Export Opportunities",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [60, 20]
+      "position": [
+        60,
+        20
+      ]
     },
     {
       "parameters": {
@@ -167,7 +188,10 @@
       "name": "Export Evidence Log",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [60, 260]
+      "position": [
+        60,
+        260
+      ]
     },
     {
       "parameters": {
@@ -179,17 +203,23 @@
       "name": "Report Summary",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [60, 500]
+      "position": [
+        60,
+        500
+      ]
     },
     {
       "parameters": {
-        "jsCode": "const from = (name) => ($(name).isExecuted ? $(name).first() : null);\nconst insights = from('Export Insights');\nconst opportunities = from('Export Opportunities');\nconst evidence = from('Export Evidence Log');\nconst report = from('Report Summary');\nif (!insights?.binary?.insights_csv || !opportunities?.binary?.opportunities_csv || !evidence?.binary?.evidence_log_csv || !report?.json?.body) {\n  return [];\n}\nconst config = $('Workflow Config').first().json;\nreturn [{\n  json: {\n    subject: report.json.subject,\n    body: report.json.body,\n    recipient: config.recipient,\n  },\n  binary: {\n    insights_csv: insights.binary.insights_csv,\n    opportunities_csv: opportunities.binary.opportunities_csv,\n    evidence_log_csv: evidence.binary.evidence_log_csv,\n  },\n}];"
+        "jsCode": "const from = (name) => ($(name).isExecuted ? $(name).first() : null);\nconst insights = from('Export Insights');\nconst opportunities = from('Export Opportunities');\nconst evidence = from('Export Evidence Log');\nconst report = from('Report Summary');\nconst config = $('Workflow Config').first().json;\nconst incoming = $('Report Request').isExecuted ? $('Report Request').first().json : {};\nconst bodyInput = incoming.body || incoming;\nconst subject = bodyInput.subject || report?.json?.subject;\nconst body = bodyInput.html || bodyInput.body || report?.json?.body;\nif (!subject || !body) {\n  return [];\n}\nconst item = {\n  json: {\n    subject,\n    body,\n    recipient: bodyInput.recipient || config.recipient,\n  },\n  binary: {},\n};\nif (insights?.binary?.insights_csv) item.binary.insights_csv = insights.binary.insights_csv;\nif (opportunities?.binary?.opportunities_csv) item.binary.opportunities_csv = opportunities.binary.opportunities_csv;\nif (evidence?.binary?.evidence_log_csv) item.binary.evidence_log_csv = evidence.binary.evidence_log_csv;\nreturn [item];"
       },
       "id": "648af997-0e23-47a1-b6d9-5c4144d81ada",
       "name": "Prepare Email",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [360, 120]
+      "position": [
+        360,
+        120
+      ]
     },
     {
       "parameters": {
@@ -212,7 +242,10 @@
       "name": "Send Report",
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
-      "position": [640, 120]
+      "position": [
+        640,
+        120
+      ]
     },
     {
       "parameters": {
@@ -225,7 +258,10 @@
       "name": "Setup Notes",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [900, -320]
+      "position": [
+        900,
+        -320
+      ]
     },
     {
       "parameters": {
@@ -238,7 +274,10 @@
       "name": "Run Scope Notes",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [900, 220]
+      "position": [
+        900,
+        220
+      ]
     }
   ],
   "connections": {

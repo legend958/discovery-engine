@@ -346,11 +346,14 @@ def test_report_builders_and_n8n_request(
 
     html = report_html(result)
     markdown = report_markdown(result)
-    assert "<table" in html and "Post-booking clarity" in html
+    assert "<table" in html
     assert "# Urban Company" in markdown
     assert TEXT_ONE in html and TEXT_ONE in markdown
-    assert "plumbing customers in Bengaluru" in html
-    assert "**Target segment:** plumbing customers in Bengaluru" in markdown
+    assert "Grounded answer." in html and "Grounded answer." in markdown
+    assert "A grounded claim." in html and "A grounded claim." in markdown
+    assert "https://example.com/ui-1" in html
+    assert "https://example.com/ui-1" in markdown
+    assert "Source:" in html
     assert not any(f"q{number}" in html for number in range(1, 9))
     assert not any(f"q{number}" in markdown for number in range(1, 9))
 

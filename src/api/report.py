@@ -24,39 +24,53 @@ MAX_EVIDENCE = 5
 
 def _subject(run: AnalyzeResponse) -> str:
     date = run.created_at.strftime("%Y-%m-%d")
-    return (
-        f"Urban Company discovery report — {run.opportunities} customer-side "
-        f"opportunities — {date}"
-    )
+    if len(run.insights) == 1:
+        title = finding_title(run.insights[0].question_id)
+        return f"Urban Company discovery report — {title} — {date}"
+    answered = sum(1 for insight in run.insights if insight.status == "answered")
+    return f"Urban Company discovery report — {answered} grounded findings — {date}"
 
 
-def _quote_text(value: str, limit: int = 220) -> str:
+def _quote_text(value: str, limit: int = 320) -> str:
     collapsed = " ".join(value.split())
     return collapsed if len(collapsed) <= limit else collapsed[: limit - 3] + "..."
 
 
-def _top_evidence(
-    opportunities: Sequence[OpportunitySchema], limit: int = MAX_EVIDENCE
-) -> list[CitationSchema]:
+def _dedupe_citations(citations: Sequence[CitationSchema], limit: int | None = None) -> list[CitationSchema]:
     seen: set[str] = set()
     selected: list[CitationSchema] = []
-    for opportunity in opportunities:
-        for citation in opportunity.citations:
-            key = f"{citation.doc_id}|{citation.chunk_id}"
-            if key in seen:
-                continue
-            seen.add(key)
-            selected.append(citation)
-            if len(selected) >= limit:
-                return selected
+    for citation in citations:
+        key = f"{citation.doc_id}|{citation.chunk_id}|{citation.quote}"
+        if key in seen:
+            continue
+        seen.add(key)
+        selected.append(citation)
+        if limit is not None and len(selected) >= limit:
+            return selected
     return selected
 
 
+def _top_evidence(
+    opportunities: Sequence[OpportunitySchema], insights: Sequence[Any] = (), limit: int = MAX_EVIDENCE
+) -> list[CitationSchema]:
+    citations: list[CitationSchema] = []
+    for opportunity in opportunities:
+        citations.extend(opportunity.citations)
+    if not citations:
+        for insight in insights:
+            citations.extend(getattr(insight, "citations", []) or [])
+            for claim in getattr(insight, "claims", []) or []:
+                citations.extend(getattr(claim, "citations", []) or [])
+    return _dedupe_citations(citations, limit=limit)
+
+
 def _distribution_rows(run: AnalyzeResponse) -> list[tuple[str, str, str]]:
-    """Summarize per-question evidence counts for the report body."""
+    """Summarize per-finding evidence counts for the report body."""
     rows: list[tuple[str, str, str]] = []
-    by_question = run.evidence_distribution.get("by_question", {})
-    for question_id, distribution in by_question.items():
+    by_question = run.evidence_distribution.get("by_finding")
+    if by_question is None:
+        by_question = run.evidence_distribution.get("by_question", {})
+    for question_id, distribution in (by_question or {}).items():
         counts = distribution.get("counts", {}) if isinstance(distribution, dict) else {}
         sources = ", ".join(
             f"{name}={count}" for name, count in sorted(counts.items())
@@ -70,10 +84,29 @@ def _distribution_rows(run: AnalyzeResponse) -> list[tuple[str, str, str]]:
     return rows
 
 
+def _source_link(url: str) -> str:
+    value = str(url or "").strip()
+    if value.startswith("http://") or value.startswith("https://"):
+        return value
+    return "Source link unavailable"
+
+
+def _citation_location(citation: CitationSchema) -> str:
+    return " / ".join(
+        part
+        for part in (
+            citation.source_platform,
+            citation.city or "unspecified",
+            citation.service_category,
+        )
+        if part
+    ) or "unspecified"
+
+
 def _markdown(run: AnalyzeResponse) -> str:
     answered = sum(1 for insight in run.insights if insight.status == "answered")
     lines = [
-        "# Urban Company — repeat-booking discovery report",
+        "# Urban Company — discovery report",
         "",
         f"**Run id:** `{run.run_id}`  ",
         f"**Generated:** {run.created_at.isoformat()}  ",
@@ -84,51 +117,52 @@ def _markdown(run: AnalyzeResponse) -> str:
     if run.evidence_log_error:
         lines += ["", f"**Evidence log warning:** {run.evidence_log_error}"]
 
-    lines += ["", "## Top customer-side opportunities", ""]
-    if run.opportunities:
-        lines += [
-            "| Rank | Opportunity | Target segment | Alignment | Share | Severity | Citations |",
-            "| --- | --- | --- | ---: | ---: | ---: | ---: |",
-        ]
-        for opportunity in run.opportunities[:MAX_OPPORTUNITIES]:
-            title = opportunity.title.replace("|", "\\|")
-            segment = opportunity.target_segment.replace("|", "\\|") or "—"
-            lines.append(
-                f"| {opportunity.rank} | {title} | {segment} | "
-                f"{opportunity.alignment:.2f} | {opportunity.share:.1%} | "
-                f"{opportunity.severity:.2f} | {len(opportunity.citations)} |"
-            )
-        for opportunity in run.opportunities[:MAX_OPPORTUNITIES]:
+    lines += ["", "## Findings", ""]
+    if run.insights:
+        for insight in run.insights:
             lines += [
+                f"### {finding_title(insight.question_id)}",
                 "",
-                f"**#{opportunity.rank} {opportunity.title}**",
-                f"**Target segment:** {opportunity.target_segment or 'not specified'}  ",
-                f"**Why this segment:** {opportunity.segment_justification or 'not specified'}  ",
-                f"**Hypothesis:** {opportunity.hypothesis}  ",
-                opportunity.rationale,
+                insight.answer or "_No answer returned._",
+                "",
+                f"**Status:** {insight.status}  ",
+                f"**Cited claims:** {len(insight.claims)}",
+                "",
             ]
+            if insight.observability_gaps:
+                lines.append("**Observability gaps:**")
+                lines += [f"- {gap}" for gap in insight.observability_gaps[:5]]
+                lines.append("")
+            if insight.claims:
+                lines.append("**Claims and evidence:**")
+                for index, claim in enumerate(insight.claims, start=1):
+                    lines.append(f"- **Claim {index} [{claim.observation_status}]** {claim.statement}")
+                    citations = _dedupe_citations(claim.citations)
+                    if not citations:
+                        lines.append("  - Source link unavailable")
+                    for citation in citations:
+                        lines.append(
+                            f"  - \"{_quote_text(citation.quote)}\""
+                        )
+                        lines.append(
+                            f"    - Source: {_source_link(citation.source_url)}"
+                        )
+                        lines.append(
+                            f"    - Evidence: `{citation.doc_id}` · {_citation_location(citation)}"
+                        )
+                lines.append("")
     else:
-        lines.append("_No opportunity passed the customer-side constraint gate._")
+        lines.append("_No grounded findings available._")
 
-    lines += ["", "## Verbatim evidence", ""]
-    evidence = _top_evidence(run.opportunities)
+    lines += ["## Verbatim evidence (source links)", ""]
+    evidence = _top_evidence(run.opportunities, run.insights, limit=MAX_EVIDENCE)
     if evidence:
         for citation in evidence:
-            location = " / ".join(
-                part
-                for part in (
-                    citation.source_platform,
-                    citation.city or "unspecified",
-                    citation.service_category,
-                )
-                if part
-            )
-            lines.append(
-                f"- `{citation.doc_id}` · {location} · "
-                f"\"{_quote_text(citation.quote)}\""
-            )
+            lines.append(f"- \"{_quote_text(citation.quote)}\"")
+            lines.append(f"  - Source: {_source_link(citation.source_url)}")
+            lines.append(f"  - Evidence: `{citation.doc_id}` · {_citation_location(citation)}")
     else:
-        lines.append("_No grounded opportunity evidence available._")
+        lines.append("_No grounded evidence available._")
 
     lines += ["", "## Evidence distribution", ""]
     distribution = _distribution_rows(run)
@@ -150,12 +184,6 @@ def _markdown(run: AnalyzeResponse) -> str:
     else:
         lines.append("_None reported._")
 
-    if run.rejected_ideas:
-        lines += ["", "## Constraint gate rejections", ""]
-        for rejected in run.rejected_ideas[:5]:
-            lines.append(
-                f"- {rejected.idea} — {'; '.join(rejected.reasons)}"
-            )
     return "\n".join(lines)
 
 
@@ -167,7 +195,7 @@ def _html(run: AnalyzeResponse) -> str:
     answered = sum(1 for insight in run.insights if insight.status == "answered")
     parts = [
         "<!doctype html><html><body>",
-        "<h1>Urban Company — repeat-booking discovery report</h1>",
+        "<h1>Urban Company — discovery report</h1>",
         "<ul>",
         f"<li><strong>Run id:</strong> {_table_cell(run.run_id)}</li>",
         f"<li><strong>Generated:</strong> {_table_cell(run.created_at.isoformat())}</li>",
@@ -179,81 +207,91 @@ def _html(run: AnalyzeResponse) -> str:
     if run.evidence_log_error:
         parts.append(f"<p><strong>Evidence log warning:</strong> {_table_cell(run.evidence_log_error)}</p>")
 
-    parts.append("<h2>Top customer-side opportunities</h2>")
-    if run.opportunities:
-        parts += [
-            "<table border='1' cellpadding='6' cellspacing='0'>",
-            "<tr><th>Rank</th><th>Opportunity</th><th>Target segment</th>"
-            "<th>Alignment</th><th>Share</th><th>Severity</th><th>Citations</th></tr>",
-        ]
-        for opportunity in run.opportunities[:MAX_OPPORTUNITIES]:
+    parts.append("<h2>Findings</h2>")
+    if run.insights:
+        for insight in run.insights:
+            parts.append(f"<h3>{_table_cell(finding_title(insight.question_id))}</h3>")
+            parts.append(f"<p>{_table_cell(insight.answer or 'No answer returned.')}</p>")
             parts.append(
-                "<tr>"
-                f"<td>{opportunity.rank}</td>"
-                f"<td>{_table_cell(opportunity.title)}</td>"
-                f"<td>{_table_cell(opportunity.target_segment or '—')}</td>"
-                f"<td>{opportunity.alignment:.2f}</td>"
-                f"<td>{opportunity.share:.1%}</td>"
-                f"<td>{opportunity.severity:.2f}</td>"
-                f"<td>{len(opportunity.citations)}</td>"
-                "</tr>"
+                f"<p><strong>Status:</strong> {_table_cell(insight.status)}"
+                f" &nbsp; <strong>Cited claims:</strong> {len(insight.claims)}</p>"
             )
-        parts.append("</table>")
-        for opportunity in run.opportunities[:MAX_OPPORTUNITIES]:
-            parts.append(
-                f"<h3>#{opportunity.rank} {_table_cell(opportunity.title)}</h3>"
-                f"<p><strong>Target segment:</strong> "
-                f"{_table_cell(opportunity.target_segment or 'not specified')}</p>"
-                f"<p><strong>Why this segment:</strong> "
-                f"{_table_cell(opportunity.segment_justification or 'not specified')}</p>"
-                f"<p><strong>Hypothesis:</strong> "
-                f"{_table_cell(opportunity.hypothesis)}</p>"
-                f"<p>{_table_cell(opportunity.rationale)}</p>"
-            )
+            if insight.observability_gaps:
+                parts.append("<p><strong>Observability gaps:</strong></p><ul>")
+                for gap in insight.observability_gaps[:5]:
+                    parts.append(f"<li>{_table_cell(gap)}</li>")
+                parts.append("</ul>")
+            if insight.claims:
+                parts.append("<p><strong>Claims and evidence:</strong></p><ul>")
+                for index, claim in enumerate(insight.claims, start=1):
+                    parts.append(
+                        f"<li><strong>Claim {index} [{_table_cell(claim.observation_status)}]</strong> "
+                        f"{_table_cell(claim.statement)}"
+                    )
+                    citations = _dedupe_citations(claim.citations)
+                    if not citations:
+                        parts.append("<ul><li>Source link unavailable</li></ul>")
+                    else:
+                        parts.append("<ul>")
+                        for citation in citations:
+                            link = _source_link(citation.source_url)
+                            link_html = (
+                                f"<a href=\"{_table_cell(link)}\">{_table_cell(link)}</a>"
+                                if link.startswith("http")
+                                else _table_cell(link)
+                            )
+                            parts.append(
+                                "<li>"
+                                f"&ldquo;{_table_cell(_quote_text(citation.quote))}&rdquo;<br/>"
+                                f"<strong>Source:</strong> {link_html}<br/>"
+                                f"<strong>Evidence:</strong> <code>{_table_cell(citation.doc_id)}</code>"
+                                f" · {_table_cell(_citation_location(citation))}"
+                                "</li>"
+                            )
+                        parts.append("</ul>")
+                    parts.append("</li>")
+                parts.append("</ul>")
     else:
-        parts.append("<p><em>No opportunity passed the customer-side constraint gate.</em></p>")
+        parts.append("<p><em>No grounded findings available.</em></p>")
 
-    parts.append("<h2>Verbatim evidence</h2>")
-    evidence = _top_evidence(run.opportunities)
+    parts.append("<h2>Verbatim evidence (source links)</h2>")
+    evidence = _top_evidence(run.opportunities, run.insights, limit=MAX_EVIDENCE)
     if evidence:
         parts.append("<ul>")
         for citation in evidence:
-            location = " / ".join(
-                part
-                for part in (
-                    citation.source_platform,
-                    citation.city or "unspecified",
-                    citation.service_category,
-                )
-                if part
+            link = _source_link(citation.source_url)
+            link_html = (
+                f"<a href=\"{_table_cell(link)}\">{_table_cell(link)}</a>"
+                if link.startswith("http")
+                else _table_cell(link)
             )
             parts.append(
                 "<li>"
-                f"<code>{_table_cell(citation.doc_id)}</code> · "
-                f"{_table_cell(location)} · "
-                f"&ldquo;{_table_cell(_quote_text(citation.quote))}&rdquo;"
+                f"&ldquo;{_table_cell(_quote_text(citation.quote))}&rdquo;<br/>"
+                f"<strong>Source:</strong> {link_html}<br/>"
+                f"<strong>Evidence:</strong> <code>{_table_cell(citation.doc_id)}</code>"
+                f" · {_table_cell(_citation_location(citation))}"
                 "</li>"
             )
         parts.append("</ul>")
     else:
-        parts.append("<p><em>No grounded opportunity evidence available.</em></p>")
+        parts.append("<p><em>No grounded evidence available.</em></p>")
 
     parts.append("<h2>Evidence distribution</h2>")
     distribution = _distribution_rows(run)
     if distribution:
         parts += [
             "<table border='1' cellpadding='6' cellspacing='0'>",
-            "<tr><th>Finding</th><th>Platform counts</th>"
-            "<th>Unavailable filters</th></tr>",
+            "<tr><th>Finding</th><th>Platform counts</th><th>Unavailable filters</th></tr>",
         ]
-        parts += [
-            "<tr>"
-            f"<td>{_table_cell(finding)}</td>"
-            f"<td>{_table_cell(sources)}</td>"
-            f"<td>{_table_cell(unavailable)}</td>"
-            "</tr>"
-            for finding, sources, unavailable in distribution
-        ]
+        for finding, sources, unavailable in distribution:
+            parts.append(
+                "<tr>"
+                f"<td>{_table_cell(finding)}</td>"
+                f"<td>{_table_cell(sources)}</td>"
+                f"<td>{_table_cell(unavailable)}</td>"
+                "</tr>"
+            )
         parts.append("</table>")
     else:
         parts.append("<p><em>No per-finding distribution available.</em></p>")
@@ -261,56 +299,29 @@ def _html(run: AnalyzeResponse) -> str:
     parts.append("<h2>Observability gaps</h2>")
     if run.observability_gaps:
         parts.append("<ul>")
-        parts += [
-            f"<li>{_table_cell(gap)}</li>"
-            for gap in run.observability_gaps[:10]
-        ]
+        for gap in run.observability_gaps[:10]:
+            parts.append(f"<li>{_table_cell(gap)}</li>")
         parts.append("</ul>")
     else:
         parts.append("<p><em>None reported.</em></p>")
 
-    if run.rejected_ideas:
-        parts.append("<h2>Constraint gate rejections</h2><ul>")
-        parts += [
-            f"<li>{_table_cell(rejected.idea)} — "
-            f"{_table_cell('; '.join(rejected.reasons))}</li>"
-            for rejected in run.rejected_ideas[:5]
-        ]
-        parts.append("</ul>")
-
     parts.append("</body></html>")
-    return "\n".join(parts)
-
-
-def _public_distribution(distribution: dict[str, Any]) -> dict[str, Any]:
-    """Expose evidence counts by finding title instead of internal q-ids."""
-    public = {
-        key: value
-        for key, value in distribution.items()
-        if key not in {"by_question"}
-    }
-    by_question = distribution.get("by_question", {})
-    if isinstance(by_question, dict):
-        public["by_finding"] = {
-            finding_title(question_id): value
-            for question_id, value in by_question.items()
-        }
-    return public
+    return "".join(parts)
 
 
 def build_report(run: AnalyzeResponse, *, format: ReportFormat = "html") -> ReportResponse:
-    """Build a subject/body payload; the caller decides how to deliver it."""
-    markdown = format == "markdown"
+    """Build a subject/body pair for the n8n Gmail node."""
+    body = _html(run) if format == "html" else _markdown(run)
+    content_type = "text/html; charset=utf-8" if format == "html" else "text/markdown; charset=utf-8"
+    headline_count = len(run.opportunities) or sum(1 for insight in run.insights if insight.status == "answered")
     return ReportResponse(
         run_id=run.run_id,
         format=format,
         subject=_subject(run),
-        body=_markdown(run) if markdown else _html(run),
-        content_type=(
-            "text/markdown; charset=utf-8" if markdown else "text/html; charset=utf-8"
-        ),
-        headline_count=sum(1 for insight in run.insights if insight.status == "answered"),
+        body=body,
+        content_type=content_type,
+        headline_count=headline_count,
         evidence_entry_count=len(run.evidence_log),
-        evidence_distribution=_public_distribution(run.evidence_distribution),
+        evidence_distribution=run.evidence_distribution,
         observability_gaps=list(run.observability_gaps),
     )

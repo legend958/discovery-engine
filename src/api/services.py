@@ -360,7 +360,7 @@ def analyze(
             _schema(entry, EvidenceEntrySchema) for entry in evidence_log.entries
         ],
         evidence_distribution={
-            "by_question": per_question,
+            "by_finding": per_question,
             "unavailable_filters": unavailable_filters,
         },
         observability_gaps=gaps,

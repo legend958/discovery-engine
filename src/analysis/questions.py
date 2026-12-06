@@ -213,6 +213,64 @@ def finding_from_evidence_id(value: str) -> str:
     return finding_title(match.group(1)) if match else "—"
 
 
+def _normalize_match_text(value: str) -> str:
+    return re.sub(r"[^a-z0-9]+", " ", str(value or "").lower()).strip()
+
+
+def match_discovery_question(text: str) -> QuestionSpec | None:
+    """Map free text to one of the eight supported discovery questions.
+
+    Returns None when the text is empty or too ambiguous to map confidently.
+    """
+    normalized = _normalize_match_text(text)
+    if not normalized:
+        return None
+
+    padded = f" {normalized} "
+    best_id: str | None = None
+    best_score = 0
+    second_score = 0
+
+    for question_id, spec in QUESTION_SPECS.items():
+        score = 0
+        question_text = _normalize_match_text(spec.text)
+        title_text = _normalize_match_text(finding_title(question_id))
+        if normalized == question_text or normalized == title_text:
+            return spec
+        if question_text and question_text in normalized:
+            score += 8
+        if title_text and title_text in normalized:
+            score += 8
+
+        for keyword in spec.keywords:
+            token = _normalize_match_text(keyword)
+            if not token:
+                continue
+            if " " in token:
+                if token in normalized:
+                    score += 2
+            elif f" {token} " in padded:
+                score += 1
+
+        # Light overlap with the answer-led title tokens helps natural phrasing.
+        title_tokens = {token for token in title_text.split() if len(token) > 3}
+        overlap = len(title_tokens.intersection(normalized.split()))
+        score += min(overlap, 3)
+
+        if score > best_score:
+            second_score = best_score
+            best_score = score
+            best_id = question_id
+        elif score > second_score:
+            second_score = score
+
+    if best_id is None or best_score < 3:
+        return None
+    if best_score == second_score and best_score < 8:
+        return None
+    return QUESTION_SPECS[best_id]
+
+
 # Only these filters exist as indexed metadata on ChunkRecord today. The other
 # allowed filters are recorded on insights and reported as observability gaps
 # instead of being silently ignored.

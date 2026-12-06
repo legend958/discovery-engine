@@ -17,50 +17,29 @@ def test_streamlit_app_renders_without_exceptions() -> None:
     app = AppTest.from_file(str(app_path), default_timeout=120).run()
 
     assert not app.exception
-    assert any("Discovery Engine" in title.value for title in app.title)
+    assert any("Discovery Assistant" in title.value for title in app.title)
 
     labels = [tab.label for tab in app.tabs]
-    assert labels == [
-        "Dashboard",
-        "Data explorer",
-        "Insights",
-        "Evidence log",
-        "Retrieval & bias",
-        "Reports & email",
-    ]
+    assert labels == ["Dashboard", "FAQ assistant"]
     rendered = "\n".join(
         str(element.value)
-        for elements in (
-            app.title,
-            app.subheader,
-            app.markdown,
-            app.caption,
-            app.info,
-            app.metric,
-            app.button,
-        )
+        for elements in (app.title, app.subheader, app.markdown, app.caption, app.info, app.button)
         for element in elements
     )
     assert "Review hygiene" in rendered
     assert "Top 7 problem clusters" in rendered
-    assert "Strictly customer-side only" not in rendered
-    assert "Opportunities" not in rendered
+    assert "Ask a discovery question" in rendered
+    assert "Data explorer" not in rendered
+    assert "Evidence log" not in rendered
+    assert "Retrieval & bias" not in rendered
+    assert "Reports & email" not in rendered
     assert "n8n" not in rendered.lower()
     assert not any(f"q{number}" in rendered for number in range(1, 9))
 
-    finding_select = next(select for select in app.selectbox if select.label == "Finding")
-    assert finding_select.options[0] == "All findings"
-    assert all("?" not in option for option in finding_select.options)
-    assert all(
-        not any(f"q{number}" in option for number in range(1, 9))
-        for option in finding_select.options
-    )
-    assert any(
-        DISCOVERY_FINDING_TITLES["q1"] == option for option in finding_select.options
-    )
-    assert not any(
-        text_area.label == "Candidate ideas to screen" for text_area in app.text_area
-    )
+    # suggested question buttons are answer-led and contain no q-numbers
+    button_labels = [button.label for button in app.button]
+    assert any(DISCOVERY_FINDING_TITLES["q1"] == label for label in button_labels)
+    assert all(not any(f"q{number}" in label for number in range(1, 9)) for label in button_labels)
 
 
 def test_finding_titles_are_answer_led() -> None:

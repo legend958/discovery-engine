@@ -188,6 +188,9 @@ def test_workflow_json_is_wired_for_import() -> None:
 
     code = nodes["Prepare Email"]["parameters"]["jsCode"]
     assert "isExecuted" in code and "return []" in code
+    assert "bodyInput.subject" in code
+    assert "bodyInput.html" in code
+    assert "bodyInput.recipient" in code
     for name in (*BINARY_PROPERTIES, "Report Summary"):
         assert f"from('{name}')" in code
     for binary_property in BINARY_PROPERTIES.values():
