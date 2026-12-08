@@ -103,10 +103,23 @@ def _citation_location(citation: CitationSchema) -> str:
     ) or "unspecified"
 
 
+
+def _cluster_rows() -> list[tuple[str, str, str, str, str, str, str]]:
+    try:
+        from src.config import get_settings
+        from src.ui.dashboard import build_dashboard_data
+        data = build_dashboard_data(str(get_settings().meta_db))
+    except Exception:
+        return []
+    rows = []
+    for i, t in enumerate(data.themes[:7], start=1):
+        rows.append((str(i), t.title, f"{t.impact_score:.1f}", f"{t.prevalence_pct:.1f}%", f"{t.dealbreaker_pct:.1f}%", f"{t.silent_churner_count:,}", _quote_text(t.example_quote, 160)))
+    return rows
+
 def _markdown(run: AnalyzeResponse) -> str:
     answered = sum(1 for insight in run.insights if insight.status == "answered")
     lines = [
-        "# Urban Company — discovery report",
+        "# Urban Company - discovery report",
         "",
         f"**Run id:** `{run.run_id}`  ",
         f"**Generated:** {run.created_at.isoformat()}  ",
@@ -116,6 +129,15 @@ def _markdown(run: AnalyzeResponse) -> str:
     ]
     if run.evidence_log_error:
         lines += ["", f"**Evidence log warning:** {run.evidence_log_error}"]
+
+    clusters = _cluster_rows()
+    lines += ["", "## Top 7 problem clusters", ""]
+    if clusters:
+        lines += ["| # | Problem cluster | Impact | Prevalence | Dealbreaker | Silent churners | Sample quote |", "| --- | --- | ---: | ---: | ---: | ---: | --- |"]
+        for row in clusters:
+            lines += ["| " + " | ".join(row) + " |"]
+    else:
+        lines.append("_Cluster summary unavailable._")
 
     lines += ["", "## Findings", ""]
     if run.insights:
@@ -195,7 +217,7 @@ def _html(run: AnalyzeResponse) -> str:
     answered = sum(1 for insight in run.insights if insight.status == "answered")
     parts = [
         "<!doctype html><html><body>",
-        "<h1>Urban Company — discovery report</h1>",
+        "<h1>Urban Company - discovery report</h1>",
         "<ul>",
         f"<li><strong>Run id:</strong> {_table_cell(run.run_id)}</li>",
         f"<li><strong>Generated:</strong> {_table_cell(run.created_at.isoformat())}</li>",
@@ -206,6 +228,16 @@ def _html(run: AnalyzeResponse) -> str:
     ]
     if run.evidence_log_error:
         parts.append(f"<p><strong>Evidence log warning:</strong> {_table_cell(run.evidence_log_error)}</p>")
+
+    clusters = _cluster_rows()
+    parts.append("<h2>Top 7 problem clusters</h2>")
+    if clusters:
+        parts += ["<table border='1' cellpadding='6' cellspacing='0'>","<tr><th>#</th><th>Problem cluster</th><th>Impact</th><th>Prevalence</th><th>Dealbreaker</th><th>Silent churners</th><th>Sample quote</th></tr>"]
+        for row in clusters:
+            parts.append("<tr>" + "".join(f"<td>{_table_cell(v)}</td>" for v in row) + "</tr>")
+        parts.append("</table>")
+    else:
+        parts.append("<p><em>Cluster summary unavailable.</em></p>")
 
     parts.append("<h2>Findings</h2>")
     if run.insights:

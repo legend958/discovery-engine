@@ -19,30 +19,51 @@ def test_streamlit_app_renders_without_exceptions() -> None:
     assert not app.exception
     assert any("Discovery Assistant" in title.value for title in app.title)
 
-    labels = [tab.label for tab in app.tabs]
-    assert labels == ["Dashboard", "FAQ assistant"]
-    rendered = "\n".join(
-        str(element.value)
-        for elements in (app.title, app.subheader, app.markdown, app.caption, app.info, app.button)
-        for element in elements
-    )
-    assert "Review hygiene" in rendered
+    parts: list[str] = []
+    for elements in (app.title, app.subheader, app.markdown, app.caption, app.info):
+        for element in elements:
+            parts.append(str(element.value))
+    for element in app.button:
+        label = getattr(element, "label", None)
+        parts.append(str(label if label is not None else element.value))
+    for exp in getattr(app, "expander", []):
+        label = getattr(exp, "label", None)
+        if label:
+            parts.append(str(label))
+        # include children markdown/caption if present
+        for attr in ("markdown", "caption", "info", "subheader"):
+            children = getattr(exp, attr, [])
+            for child in children:
+                value = getattr(child, "value", None)
+                if value:
+                    parts.append(str(value))
+    rendered = "\n".join(parts)
+
+    # Main focus: Top 7 problem clusters first/prominent with required metrics.
     assert "Top 7 problem clusters" in rendered
-    assert "Ask a discovery question" in rendered
-    assert "Step 1 of 3" in rendered
-    assert "Step 2: Review the answer" in rendered
-    assert "Choose a question" in rendered
-    assert "Data explorer" not in rendered
-    assert "Evidence log" not in rendered
-    assert "Retrieval & bias" not in rendered
-    assert "Reports & email" not in rendered
+    assert "Impact" in rendered
+    assert "Prevalence" in rendered
+    assert "Dealbreaker" in rendered
+    assert "Silent" in rendered
+
+    # 8 core discovery questions as quick-click presets.
+    assert "8 core discovery questions" in rendered
+    for title in DISCOVERY_FINDING_TITLES.values():
+        assert title in rendered
+
+    # Custom typed question supported.
+    assert "custom question" in rendered.lower()
+
+    # Data cleaning / ingestion details moved to the end (expander/bottom section).
+    assert "Data cleaning & ingestion details" in rendered
+
+    # Ordering: clusters before questions, questions before data cleaning details.
+    assert rendered.find("Top 7 problem clusters") < rendered.find("8 core discovery questions")
+    assert rendered.find("8 core discovery questions") < rendered.find("Data cleaning & ingestion details")
+
+    # No n8n internals exposed.
     assert "n8n" not in rendered.lower()
     assert not any(f"q{number}" in rendered for number in range(1, 9))
-
-    # suggested question buttons are answer-led and contain no q-numbers
-    button_labels = [button.label for button in app.button]
-    assert any(DISCOVERY_FINDING_TITLES["q1"] == label for label in button_labels)
-    assert all(not any(f"q{number}" in label for number in range(1, 9)) for label in button_labels)
 
 
 def test_finding_titles_are_answer_led() -> None:

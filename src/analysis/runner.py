@@ -1,7 +1,8 @@
-"""Eight-question grounded discovery workflow executor (PRD FR-4)."""
+﻿"""Eight-question grounded discovery workflow executor (PRD FR-4)."""
 
 from __future__ import annotations
 
+import re
 from typing import Any, Sequence
 
 from src.analysis.analyst import Analyst, AnalystDraft, OfflineAnalyst
@@ -9,9 +10,12 @@ from src.analysis.gaps import build_gap_report, classify_observation, is_custome
 from src.analysis.models import Citation, Claim, Insight
 from src.analysis.questions import (
     QUESTION_SPECS,
+    QuestionSpec,
     get_question_spec,
+    match_discovery_question,
     split_filters,
 )
+from src.analysis.topic_guard import BOUNDARY_MESSAGE, check_topic
 from src.config import Settings, get_settings
 from src.ingestion.models import ChunkRecord
 from src.rag.prompts import (
@@ -96,6 +100,20 @@ def _validate_draft(
     return claims, errors
 
 
+def _custom_spec(question: str) -> QuestionSpec:
+    q = " ".join((question or "").strip().split())
+    tokens = [t for t in re.split(r"[^a-z0-9]+", q.lower()) if len(t) > 3]
+    return QuestionSpec(
+        id="custom",
+        text=q,
+        retrieval_query=q,
+        allowed_filters=("city", "service_category", "household_type", "acquisition_channel"),
+        retrieval_strategy="stratified_hybrid",
+        expected_output="cited claims with verbatim customer quotes and observed/inferred labels",
+        keywords=tuple(tokens[:12]),
+    )
+
+
 class DiscoveryRunner:
     """Runs a structured workflow per question with citation validation."""
 
@@ -118,9 +136,28 @@ class DiscoveryRunner:
         question_id: str,
         filters: dict[str, Any] | None = None,
         top_k: int | None = None,
+        question_text: str | None = None,
     ) -> Insight:
-        spec = get_question_spec(question_id)
-        metadata_filters, unavailable_filters = split_filters(question_id, filters)
+        if question_text and str(question_text).strip():
+            decision = check_topic(question_text)
+            if not decision.in_scope:
+                return Insight(
+                    question_id="out_of_scope",
+                    question=question_text.strip(),
+                    segment_filters=dict(filters or {}),
+                    answer=BOUNDARY_MESSAGE,
+                    claims=[],
+                    citations=[],
+                    evidence_distribution={},
+                    observability_gaps=[],
+                    rejected_answers=[],
+                    status="insufficient_evidence",
+                )
+            matched = match_discovery_question(question_text)
+            spec = matched or _custom_spec(question_text)
+        else:
+            spec = get_question_spec(question_id)
+        metadata_filters, unavailable_filters = split_filters(spec.id, filters)
 
         retrieval: RetrievalResult = self.retriever.retrieve(
             spec.retrieval_query, metadata_filters, top_k
@@ -191,7 +228,7 @@ class DiscoveryRunner:
         if status == "insufficient_evidence":
             answer = (
                 "Insufficient evidence: the retrieved chunks did not support "
-                f"a grounded answer for {spec.id}."
+                f"a grounded answer for this question."
             )
 
         evidence_distribution = dict(retrieval.evidence_distribution)

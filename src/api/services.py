@@ -3,7 +3,7 @@
 Keeping ingestion, analysis, export and reporting here means the HTTP API and
 the command-line interface cannot drift apart. Domain objects are converted to
 Pydantic response schemas at the boundary, and every response remains
-citation-shaped (architecture.md §5.3).
+citation-shaped (architecture.md A5.3).
 """
 
 from __future__ import annotations
@@ -28,6 +28,7 @@ from src.analysis.runner import DiscoveryRunner
 from src.api.schemas import (
     AnalyzeRequest,
     AnalyzeResponse,
+    AskRequest,
     EvalResponse,
     EvidenceEntrySchema,
     IngestResponse,
@@ -263,6 +264,7 @@ def _schema(model: Any, schema_cls: Any) -> Any:
 def analyze(
     *,
     question_id: str = "all",
+    question: str | None = None,
     filters: Mapping[str, Any] | None = None,
     top_k: int | None = None,
     include_opportunities: bool = True,
@@ -286,12 +288,15 @@ def analyze(
         settings=config,
     )
 
-    question_ids = None if question_id == "all" else [question_id]
-    insights: list[Insight] = active_runner.run_all(
-        filters=active_filters,
-        top_k=active_top_k,
-        question_ids=question_ids,
-    )
+    if question and question.strip():
+        insights = [active_runner.run_question(question_id, active_filters, active_top_k, question_text=question)]
+    else:
+        question_ids = None if question_id == "all" else [question_id]
+        insights = active_runner.run_all(
+            filters=active_filters,
+            top_k=active_top_k,
+            question_ids=question_ids,
+        )
 
     ranking: RankingResult | None = None
     if include_opportunities:
@@ -365,12 +370,12 @@ def analyze(
         },
         observability_gaps=gaps,
         retrieval=_retrieval_diagnostics(
-            question_id=question_id,
+            question_id=insights[0].question_id if insights else question_id,
             filters=active_filters,
             top_k=active_top_k,
             retriever=active_retriever,
             settings=config,
-        ),
+        ) if insights and insights[0].question_id in QUESTION_SPECS else None,
     )
 
     if register:
@@ -391,11 +396,28 @@ def analyze_from_request(
     """Convenience adapter for API handlers and CLI argument objects."""
     return analyze(
         question_id=request.question_id,
+        question=request.question,
         filters=request.filters.as_dict(),
         top_k=request.top_k,
         include_opportunities=request.include_opportunities,
         dry_run=request.dry_run,
         candidate_ideas=request.candidate_ideas,
+        settings=settings,
+        **kwargs,
+    )
+
+
+def ask_question(
+    request: AskRequest, *, settings: Settings | None = None, **kwargs: Any
+) -> AnalyzeResponse:
+    """Answer a custom in-scope question (or refuse out-of-scope)."""
+    return analyze(
+        question_id="custom",
+        question=request.question,
+        filters=request.filters.as_dict(),
+        top_k=request.top_k,
+        include_opportunities=False,
+        dry_run=request.dry_run,
         settings=settings,
         **kwargs,
     )

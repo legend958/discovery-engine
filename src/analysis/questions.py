@@ -279,6 +279,16 @@ STORED_FILTERS: tuple[SegmentFilter, ...] = ("city", "service_category")
 
 def get_question_spec(question_id: str) -> QuestionSpec:
     """Return a question spec or raise a clear error for an unknown id."""
+    if question_id == "custom":
+        return QuestionSpec(
+            id="custom",
+            text="Custom in-scope discovery question",
+            retrieval_query="Urban Company home service customer feedback issue repeat booking",
+            allowed_filters=_ALL_FILTERS,
+            retrieval_strategy="stratified_hybrid",
+            expected_output=_CUSTOMER_OUTPUT,
+            keywords=(),
+        )
     try:
         return QUESTION_SPECS[question_id]
     except KeyError as exc:

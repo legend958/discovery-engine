@@ -1,10 +1,9 @@
-"""Quote-grounded prompt templates for the discovery workflows."""
+﻿"""Quote-grounded prompt templates for the discovery workflows."""
 
 from __future__ import annotations
 
 from typing import Any, Iterable
 
-from src.analysis.questions import DISCOVERY_QUESTIONS
 from src.ingestion.models import ChunkRecord
 
 CONSTRAINT_INSTRUCTION = (
@@ -25,6 +24,15 @@ GAP_INSTRUCTION = (
     "or a source stratum is missing, say so plainly instead of guessing."
 )
 
+TOPIC_BOUNDARY_INSTRUCTION = (
+    "Only answer questions about Urban Company, Indian home services, the "
+    "provided customer-feedback dataset, the 7 problem clusters, retention, "
+    "and customer-side solutions. If the user asks about anything unrelated "
+    "(for example world politics, sports, general trivia, coding help), "
+    "refuse politely and state that you can only answer Urban Company/home-"
+    "services discovery questions. Do not answer off-topic queries."
+)
+
 SYSTEM_PROMPT = (
     "You are a rigorous customer-discovery analyst. "
     + GROUNDEDNESS_INSTRUCTION
@@ -32,6 +40,8 @@ SYSTEM_PROMPT = (
     + GAP_INSTRUCTION
     + " "
     + CONSTRAINT_INSTRUCTION
+    + " "
+    + TOPIC_BOUNDARY_INSTRUCTION
 )
 
 STRICT_RETRY_INSTRUCTION = (
@@ -84,6 +94,7 @@ def format_discovery_prompt(
         f"1. {GROUNDEDNESS_INSTRUCTION}\n"
         f"2. {GAP_INSTRUCTION}\n"
         f"3. {CONSTRAINT_INSTRUCTION}\n"
-        "4. Return grounded findings with inline [doc_id] citations, then a "
+        f"4. {TOPIC_BOUNDARY_INSTRUCTION}\n"
+        "5. Return grounded findings with inline [doc_id] citations, then a "
         "short list of observability gaps. Do not answer from prior knowledge."
     )

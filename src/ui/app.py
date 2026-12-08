@@ -19,6 +19,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.analysis.questions import QUESTION_SPECS, finding_title, match_discovery_question  # noqa: E402
+from src.analysis.topic_guard import BOUNDARY_MESSAGE, check_topic  # noqa: E402
 from src.config import get_settings  # noqa: E402
 from src.rag.stratified import build_stratified_retriever  # noqa: E402
 from src.ui.dashboard import build_dashboard_data  # noqa: E402
@@ -100,16 +101,6 @@ def _short(value: str, limit: int = 320) -> str:
     return value if len(value) <= limit else value[: limit - 3] + "..."
 
 
-def _step(label: str, state: str, detail: str) -> None:
-    # state: done/current/todo
-    marker = {"done": "[Done]", "current": "[Current]", "todo": "[Next]"}.get(state, "[Next]")
-    css = {"done": "step-card", "current": "step-card step-active", "todo": "step-card step-muted"}.get(state, "step-card step-muted")
-    st.markdown(
-        f"""<div class="{css}"><strong>{marker} {label}</strong><div class="small-note">{detail}</div></div>""",
-        unsafe_allow_html=True,
-    )
-
-
 def _status_pills(items: list[str]) -> None:
     pills = "".join(f'<span class="status-pill">{item}</span>' for item in items)
     st.markdown(pills, unsafe_allow_html=True)
@@ -134,71 +125,44 @@ def _platform_chart(platforms: dict[str, int]) -> None:
     st.altair_chart(chart + labels, width="stretch")
 
 
-def _render_dashboard(settings) -> None:
+def _render_clusters(settings) -> None:
     from src.ui.formatting import markdown_table
 
     data = cached_dashboard_data(str(settings.meta_db))
-    st.subheader("Review hygiene")
-    st.caption("Built from the indexed corpus. This view is available before asking a question.")
+    st.subheader("Top 7 problem clusters")
+    st.caption("Primary view: the most impactful customer problems, grounded in review evidence.")
     if data.total_documents == 0:
-        st.info("No indexed reviews are available yet. Build the local index first.")
+        st.info("No indexed reviews are available yet. Build the local index first (see Data cleaning & ingestion details at the bottom).")
         return
 
-    excluded_total = (
-        data.empty_excluded
-        + data.non_review_excluded
-        + data.owner_reply_excluded
-        + data.promo_excluded
-        + data.low_information_held_out
-        + data.duplicates_removed
-    )
-    c1, c2, c3, c4 = st.columns(4)
-    c1.metric("Indexed documents", f"{data.total_documents:,}")
-    c2.metric("Substantive reviews", f"{data.substantive_reviews:,}")
-    c3.metric("Problem reviews", f"{data.problem_reviews:,}")
-    c4.metric("Removed / held out", f"{excluded_total:,}")
-
-    st.markdown(
-        markdown_table(
-            ("cleaning step", "rows", "action"),
-            (
-                ("Empty or no-verbatim rows", data.empty_excluded, "excluded"),
-                ("IR / non-review rows", data.non_review_excluded, "excluded"),
-                ("Company / owner replies", data.owner_reply_excluded, "excluded"),
-                ("Link or promo-only comments", data.promo_excluded, "excluded"),
-                ("Low-information generic reviews", data.low_information_held_out, "held out"),
-                ("Exact text duplicates", data.duplicates_removed, "deduplicated"),
-            ),
-        )
-    )
-    if data.platforms:
-        st.markdown("**Substantive review mix by platform**")
-        _platform_chart(data.platforms)
-        st.caption("Chart uses a single blue color and labels so it remains readable without color cues.")
-
-    st.subheader("Top 7 problem clusters")
     if not data.themes:
         st.info("No problem themes were detected in the indexed corpus.")
         return
     st.markdown(
         markdown_table(
-            ("#", "problem cluster", "reviews", "share", "main platforms"),
+            ("#", "problem cluster", "impact score", "prevalence %", "dealbreaker %", "silent-churner count", "reviews", "sample grounded quote"),
             (
                 (
                     index,
                     theme.title,
+                    f"{theme.impact_score:.1f}",
+                    f"{theme.prevalence_pct:.1f}%",
+                    f"{theme.dealbreaker_pct:.1f}%",
+                    f"{theme.silent_churner_count:,}",
                     f"{theme.count:,}",
-                    f"{theme.share:.1%}",
-                    ", ".join(f"{platform} {count}" for platform, count in list(theme.platforms.items())[:2]),
+                    '"' + theme.example_quote.replace("\n", " ")[:140] + ('..."' if len(theme.example_quote) > 140 else '"'),
                 )
                 for index, theme in enumerate(data.themes, start=1)
             ),
         )
     )
     for index, theme in enumerate(data.themes, start=1):
-        with st.expander(f"{index}. {theme.title} - {theme.count:,} reviews ({theme.share:.1%})", expanded=index == 1):
+        with st.expander(
+            f"{index}. {theme.title} | Impact {theme.impact_score:.1f} | Prevalence {theme.prevalence_pct:.1f}% | Dealbreaker {theme.dealbreaker_pct:.1f}% | Silent churners {theme.silent_churner_count:,}",
+            expanded=index == 1,
+        ):
             st.markdown("> " + theme.example_quote.replace("\r", " ").replace("\n", " "))
-            st.markdown(f"**Evidence ID:** `{theme.example_doc_id}`  ")
+            st.markdown(f"**Evidence ID:** `{theme.example_doc_id}`")
             st.markdown(
                 f"**Details:** {theme.example_platform} | {theme.example_city} | {theme.example_category}"
             )
@@ -206,6 +170,48 @@ def _render_dashboard(settings) -> None:
                 st.markdown(f"**Source:** [Open source link]({theme.example_source_url})")
             else:
                 st.markdown("**Source:** Source link unavailable (no URL in the source export).")
+    st.caption("Impact score is a simple weighted signal (prevalence + dealbreaker rate) for prioritization; use the cited evidence for decisions.")
+
+
+def _render_data_cleaning(settings) -> None:
+    from src.ui.formatting import markdown_table
+
+    data = cached_dashboard_data(str(settings.meta_db))
+    with st.expander("Data cleaning & ingestion details (pipeline stats)", expanded=False):
+        st.caption("Technical pipeline details are shown here so insights stay first.")
+        if data.total_documents == 0:
+            st.info("No indexed reviews are available yet.")
+            return
+        excluded_total = (
+            data.empty_excluded
+            + data.non_review_excluded
+            + data.owner_reply_excluded
+            + data.promo_excluded
+            + data.low_information_held_out
+            + data.duplicates_removed
+        )
+        c1, c2, c3, c4 = st.columns(4)
+        c1.metric("Indexed documents", f"{data.total_documents:,}")
+        c2.metric("Substantive reviews", f"{data.substantive_reviews:,}")
+        c3.metric("Problem reviews", f"{data.problem_reviews:,}")
+        c4.metric("Removed / held out", f"{excluded_total:,}")
+        st.markdown(
+            markdown_table(
+                ("cleaning step", "rows", "action"),
+                (
+                    ("Empty or no-verbatim rows", data.empty_excluded, "excluded"),
+                    ("IR / non-review rows", data.non_review_excluded, "excluded"),
+                    ("Company / owner replies", data.owner_reply_excluded, "excluded"),
+                    ("Link or promo-only comments", data.promo_excluded, "excluded"),
+                    ("Low-information generic reviews", data.low_information_held_out, "held out"),
+                    ("Exact text duplicates", data.duplicates_removed, "deduplicated"),
+                ),
+            )
+        )
+        if data.platforms:
+            st.markdown("**Substantive review mix by platform**")
+            _platform_chart(data.platforms)
+            st.caption("Chart uses a single blue color and labels so it remains readable without color cues.")
 
 
 def _source_link_markdown(url: str) -> str:
@@ -226,7 +232,7 @@ def _render_citations(citations) -> None:
         st.markdown(_source_link_markdown(citation.source_url), unsafe_allow_html=True)
 
 
-def _render_answer(result: DiscoveryRun) -> None:
+def _render_answer(result: DiscoveryRun, question_text: str | None = None) -> None:
     insight = result.insights[0]
     st.subheader("Answer")
     _status_pills([
@@ -234,7 +240,8 @@ def _render_answer(result: DiscoveryRun) -> None:
         f"Cited claims: {len(insight.claims)}",
         f"Mode: {result.provider_mode}",
     ])
-    st.markdown(f"### {finding_title(insight.question_id)}")
+    title = finding_title(insight.question_id) if insight.question_id in QUESTION_SPECS else (question_text or "Custom question")
+    st.markdown(f"### {title}")
     st.markdown(insight.answer or "_No answer returned._")
     if result.analyst_error:
         st.warning("Provider issue detected. Showing offline grounded answer. Details: " + _short(result.analyst_error))
@@ -255,9 +262,9 @@ def _render_answer(result: DiscoveryRun) -> None:
                 st.markdown('<span class="source-missing">Source:</span> Source link unavailable', unsafe_allow_html=True)
 
 
-def _render_report_actions(result: DiscoveryRun, settings, controls: dict[str, object]) -> None:
+def _render_report_actions(result: DiscoveryRun, settings, controls: dict[str, object], question_text: str | None = None) -> None:
     st.divider()
-    st.subheader("Step 3: Download or email this report")
+    st.subheader("Download or email this report")
     st.caption("The report contains the answer and source links shown above.")
     html = report_html(result)
     markdown = report_markdown(result)
@@ -277,16 +284,17 @@ def _render_report_actions(result: DiscoveryRun, settings, controls: dict[str, o
             st.error("Email delivery is not configured. Please contact the administrator.")
             return
         insight = result.insights[0]
+        title = finding_title(insight.question_id) if insight.question_id in QUESTION_SPECS else (question_text or "Custom discovery question")
         payload = report_request_payload(
             recipient=recipient.strip(),
             base_url=settings.engine_public_url or "https://discovery-engine-api-o35v.onrender.com",
             dry_run=bool(controls["dry_run"]),
             top_k=int(controls["top_k"]),
-            question_id=insight.question_id,
+            question_id=insight.question_id if insight.question_id in QUESTION_SPECS else "all",
             filters={},
             include_opportunities=False,
         )
-        payload["subject"] = f"Urban Company discovery report - {finding_title(insight.question_id)}"
+        payload["subject"] = f"Urban Company discovery report - {title}"
         payload["html"] = html
         payload["markdown"] = markdown
         with st.spinner("Sending report..."):
@@ -321,9 +329,10 @@ def _render_setup(status: dict[str, object]) -> None:
         st.rerun()
 
 
-def _run_selected_question(question_id: str, *, dry_run: bool, top_k: int, retriever, settings) -> DiscoveryRun:
+def _run_question(*, question_id: str, question_text: str | None, dry_run: bool, top_k: int, retriever, settings) -> DiscoveryRun:
     return run_discovery(
         question_id=question_id,
+        question=question_text,
         filters={},
         top_k=top_k,
         include_opportunities=False,
@@ -339,113 +348,113 @@ def main() -> None:
     status = store_status(settings)
 
     st.title("Urban Company - Discovery Assistant")
-    st.caption("Evidence-grounded answers for 8 repeat-booking discovery questions. Every claim includes a source link.")
+    st.caption("Evidence-grounded answers about Urban Company customer feedback, home services, and the discovery dataset.")
     _status_pills([
         f"Index: {'Ready' if status['ready'] else 'Not ready'}",
         f"Indexed chunks: {status.get('metadata_count', 0):,}",
         "Email: Available" if settings.n8n_webhook_url else "Email: Not configured",
     ])
 
-    tab_dashboard, tab_assistant = st.tabs(["Dashboard", "FAQ assistant"])
+    # Main focus: Top 7 problem clusters first.
+    _render_clusters(settings)
 
-    with tab_dashboard:
-        _render_dashboard(settings)
+    st.divider()
+    st.subheader("Ask a discovery question")
+    st.caption("Pick a core discovery question (quick preset) or type your own in-scope question.")
 
-    with tab_assistant:
-        if not status["ready"]:
-            _render_setup(status)
-            return
+    if not status["ready"]:
+        _render_setup(status)
+        _render_data_cleaning(settings)
+        return
 
-        with st.expander("Advanced settings (optional)", expanded=False):
-            has_key = bool(settings.groq_api_key)
-            use_groq = st.toggle(
-                "Use live Groq analyst",
-                value=has_key and settings.llm_provider == "groq",
-                disabled=not has_key,
-                help="When off, the deterministic offline analyst is used.",
-            )
-            if not has_key:
-                st.caption("GROQ_API_KEY is not set; offline analyst only.")
-            top_k = st.slider("Retrieval top-k", min_value=5, max_value=40, value=settings.top_k)
-        if "use_groq" not in locals():
-            use_groq = bool(settings.groq_api_key) and settings.llm_provider == "groq"
-            top_k = settings.top_k
+    with st.expander("Advanced settings (optional)", expanded=False):
+        has_key = bool(settings.groq_api_key)
+        use_groq = st.toggle(
+            "Use live Groq analyst",
+            value=has_key and settings.llm_provider == "groq",
+            disabled=not has_key,
+            help="When off, the deterministic offline analyst is used.",
+        )
+        if not has_key:
+            st.caption("GROQ_API_KEY is not set; offline analyst only.")
+        top_k = st.slider("Retrieval top-k", min_value=5, max_value=40, value=settings.top_k)
+    if "use_groq" not in locals():
+        use_groq = bool(settings.groq_api_key) and settings.llm_provider == "groq"
+        top_k = settings.top_k
+    controls = {"dry_run": not use_groq, "top_k": top_k}
 
-        controls = {"dry_run": not use_groq, "top_k": top_k}
-        selected_id = st.session_state.get("run_question_id")
-        result = st.session_state.get("faq_result")
-
-        st.subheader("Ask a discovery question")
-        st.caption("Step 1 of 3: Choose a question")
-        st.caption("Pick one of the 8 supported questions. This keeps answers focused and fast (Hick's law).")
-        prompt_cols = st.columns(2)
-        for index, (question_id, spec) in enumerate(QUESTION_SPECS.items()):
-            label = finding_title(question_id)
-            is_selected = selected_id == question_id
-            button_label = f"{'[Selected] ' if is_selected else ''}{label}"
-            if prompt_cols[index % 2].button(button_label, key=f"qbtn_{question_id}", width="stretch"):
-                st.session_state["faq_prompt"] = spec.text
-                st.session_state["run_question_id"] = question_id
-                st.session_state.pop("faq_unmatched", None)
-                st.rerun()
-
-        st.markdown("**Or type your question**")
-        prompt = st.chat_input("Type a question (it will be matched to one of the 8 supported questions)...")
-        if prompt:
-            st.session_state["faq_prompt"] = prompt
-            matched = match_discovery_question(prompt)
-            st.session_state["run_question_id"] = matched.id if matched else None
-            if matched is None:
-                st.session_state["faq_unmatched"] = prompt
-            else:
-                st.session_state.pop("faq_unmatched", None)
+    st.markdown("**8 core discovery questions (quick-click presets)**")
+    prompt_cols = st.columns(2)
+    for index, (question_id, spec) in enumerate(QUESTION_SPECS.items()):
+        label = finding_title(question_id)
+        is_selected = st.session_state.get("run_question_id") == question_id and not st.session_state.get("custom_question")
+        button_label = f"{'[Selected] ' if is_selected else ''}{label}"
+        if prompt_cols[index % 2].button(button_label, key=f"qbtn_{question_id}", width="stretch"):
+            st.session_state["faq_prompt"] = spec.text
+            st.session_state["run_question_id"] = question_id
+            st.session_state["custom_question"] = None
+            st.session_state["boundary_message"] = None
             st.rerun()
 
-        unmatched = st.session_state.get("faq_unmatched")
-        if unmatched and not selected_id:
-            st.warning("I can answer only the 8 supported discovery questions. Please pick one of the suggested questions above.")
-            st.caption(f"Unmatched question: {unmatched}")
-
-        st.divider()
-        st.subheader("Step 2: Review the answer")
-        if selected_id:
-            st.caption(f"Selected question: {finding_title(selected_id)}")
-            current = st.session_state.get("faq_result")
-            current_controls = st.session_state.get("faq_controls")
-            if (
-                current is None
-                or current.insights[0].question_id != selected_id
-                or current_controls != controls
-            ):
-                try:
-                    with st.spinner("Retrieving evidence and generating the answer..."):
-                        result = _run_selected_question(
-                            selected_id,
-                            dry_run=not use_groq,
-                            top_k=top_k,
-                            retriever=cached_retriever(),
-                            settings=settings,
-                        )
-                    st.session_state["faq_result"] = result
-                    st.session_state["faq_controls"] = controls
-                except Exception as exc:  # noqa: BLE001
-                    st.exception(exc)
-                    return
-            result = st.session_state.get("faq_result")
-            _render_answer(result)
-            _render_report_actions(result, settings, st.session_state.get("faq_controls", controls))
-
-            # Progress indicator (Zeigarnik): show completed/remaining after an answer.
-            answered = selected_id
-            st.divider()
-            st.markdown("**Progress**")
-            done_count = 1 if answered else 0
-            st.caption(f"{done_count} of 8 questions answered in this view. You can select another question any time.")
+    st.markdown("**Or type any custom question (in scope)**")
+    prompt = st.chat_input("Type a question about Urban Company/home services/customer feedback...")
+    if prompt:
+        decision = check_topic(prompt)
+        if not decision.in_scope:
+            st.session_state["custom_question"] = prompt
+            st.session_state["run_question_id"] = None
+            st.session_state["boundary_message"] = BOUNDARY_MESSAGE
+            st.session_state["faq_result"] = None
         else:
-            _step("Choose a question", "current", "Select one of the 8 suggested questions or type your own.")
-            _step("Review the answer", "todo", "The answer will appear here with claims and source links.")
-            _step("Download or email report", "todo", "Generate a report after the answer is ready.")
-            st.info("Select a suggested question to generate a grounded answer.")
+            matched = match_discovery_question(prompt)
+            st.session_state["custom_question"] = prompt
+            st.session_state["run_question_id"] = matched.id if matched else "custom"
+            st.session_state["boundary_message"] = None
+        st.rerun()
+
+    boundary_message = st.session_state.get("boundary_message")
+    if boundary_message and st.session_state.get("custom_question") and not st.session_state.get("run_question_id"):
+        st.error(boundary_message)
+        st.caption(f"Your question: {st.session_state.get('custom_question')}")
+
+    st.divider()
+    st.subheader("Answer")
+    question_to_run = st.session_state.get("custom_question") if st.session_state.get("run_question_id") in (None, "custom") else None
+    run_qid = st.session_state.get("run_question_id")
+
+    if run_qid:
+        display_question = question_to_run or (QUESTION_SPECS[run_qid].text if run_qid in QUESTION_SPECS else "")
+        st.caption(f"Question: {display_question}")
+        current = st.session_state.get("faq_result")
+        current_controls = st.session_state.get("faq_controls")
+        current_key = (run_qid, question_to_run)
+        if current is None or st.session_state.get("faq_key") != current_key or current_controls != controls:
+            try:
+                with st.spinner("Retrieving evidence and generating the answer..."):
+                    result = _run_question(
+                        question_id=run_qid if run_qid in QUESTION_SPECS else "q1",
+                        question_text=question_to_run,
+                        dry_run=not use_groq,
+                        top_k=top_k,
+                        retriever=cached_retriever(),
+                        settings=settings,
+                    )
+                st.session_state["faq_result"] = result
+                st.session_state["faq_controls"] = controls
+                st.session_state["faq_key"] = current_key
+            except Exception as exc:  # noqa: BLE001
+                st.exception(exc)
+                _render_data_cleaning(settings)
+                return
+        result = st.session_state.get("faq_result")
+        if result is not None:
+            _render_answer(result, question_text=question_to_run)
+            _render_report_actions(result, settings, st.session_state.get("faq_controls", controls), question_text=question_to_run)
+    elif not boundary_message:
+        st.info("Select a core question or type your own in-scope question to generate a grounded answer.")
+
+    # Data cleaning/ingestion details at the end.
+    _render_data_cleaning(settings)
 
 
 if __name__ == "__main__":

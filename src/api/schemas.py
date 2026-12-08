@@ -1,6 +1,6 @@
-"""Pydantic request/response models for the FastAPI and CLI interface layer.
+﻿"""Pydantic request/response models for the FastAPI and CLI interface layer.
 
-Citation-shaped objects deliberately carry the full architecture.md §5.3
+Citation-shaped objects deliberately carry the full architecture.md A5.3
 evidence fields so no export or API response can quietly drop traceability.
 """
 
@@ -172,11 +172,22 @@ class IngestResponse(APIModel):
 
 class AnalyzeRequest(APIModel):
     question_id: QuestionId = "all"
+    question: str | None = Field(
+        default=None,
+        description="Optional custom user question. When provided, it is answered if in-scope (and mapped to a preset when possible).",
+    )
     filters: SegmentFilters = Field(default_factory=SegmentFilters)
     top_k: int | None = Field(default=None, ge=1, le=200)
     include_opportunities: bool = True
     dry_run: bool = False
     candidate_ideas: list[str] = Field(default_factory=list)
+
+
+class AskRequest(APIModel):
+    question: str = Field(min_length=1)
+    filters: SegmentFilters = Field(default_factory=SegmentFilters)
+    top_k: int | None = Field(default=None, ge=1, le=200)
+    dry_run: bool = False
 
 
 class AnalyzeResponse(APIModel):

@@ -19,6 +19,7 @@ from src.api import services
 from src.api.schemas import (
     AnalyzeRequest,
     AnalyzeResponse,
+    AskRequest,
     ExportType,
     IngestRequest,
     IngestResponse,
@@ -83,10 +84,19 @@ async def ingest(request: Request) -> IngestResponse:
 
 @app.post("/analyze", response_model=AnalyzeResponse)
 def analyze(payload: AnalyzeRequest | None = None) -> AnalyzeResponse:
-    """Run all eight grounded workflows and rank customer-side opportunities."""
+    """Run grounded workflows (all 8 presets) or a custom in-scope question."""
     request = payload or AnalyzeRequest()
     try:
         return services.analyze_from_request(request)
+    except (OSError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/ask", response_model=AnalyzeResponse)
+def ask(payload: AskRequest) -> AnalyzeResponse:
+    """Answer a custom user question (in-scope only) with grounded evidence."""
+    try:
+        return services.ask_question(payload)
     except (OSError, ValueError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 

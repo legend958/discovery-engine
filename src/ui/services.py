@@ -340,7 +340,8 @@ def _retrieval_summary(
 
 def run_discovery(
     *,
-    question_id: str,
+    question_id: str = "q1",
+    question: str | None = None,
     filters: dict[str, Any],
     top_k: int,
     include_opportunities: bool = True,
@@ -358,10 +359,13 @@ def run_discovery(
         settings=config,
     )
 
-    question_ids = None if question_id == "all" else [question_id]
-    insights = runner.run_all(
-        filters=filters, top_k=top_k, question_ids=question_ids
-    )
+    if question and question.strip():
+        insights = [runner.run_question(question_id, filters, top_k, question_text=question)]
+    else:
+        question_ids = None if question_id == "all" else [question_id]
+        insights = runner.run_all(
+            filters=filters, top_k=top_k, question_ids=question_ids
+        )
 
     ranking: RankingResult | None = None
     if include_opportunities:

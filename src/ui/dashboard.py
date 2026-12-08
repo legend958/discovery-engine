@@ -1,4 +1,4 @@
-"""Read-only dashboard data for corpus hygiene and recurring problem themes.
+﻿"""Read-only dashboard data for corpus hygiene and recurring problem themes.
 
 This module is deliberately separate from the discovery runner: the dashboard
 is available on page load without requiring a run, with an explicit empty state
@@ -26,6 +26,10 @@ class ProblemTheme:
     share: float
     platforms: dict[str, int]
     categories: dict[str, int]
+    impact_score: float
+    prevalence_pct: float
+    dealbreaker_pct: float
+    silent_churner_count: int
     example_doc_id: str
     example_platform: str
     example_city: str
@@ -64,7 +68,7 @@ _LINK_PROMO = re.compile(
 _LOW_INFORMATION = re.compile(
     r"^(good|nice|excellent|very good|great|super|superb|best|ok|okay|awesome|perfect|"
     r"satisfied|recommended|good service|good app|nice service|excellent service|"
-    r"very nice|good work|good job|great service|good experience|nice work|good 👍|"
+    r"very nice|good work|good job|great service|good experience|nice work|good dY`?|"
     r"excellent work|nice app|best service|good services|very good service|"
     r"very nice experience|nice company|great experience|very good app|excellent app|"
     r"nice experience)[.! ]*$",
@@ -75,21 +79,6 @@ _LOW_INFORMATION = re.compile(
 # several problems. Support is first because unresolved service recovery is the
 # most consistently explicit signal in the corpus.
 _THEME_PATTERNS: tuple[tuple[str, str, re.Pattern[str]], ...] = (
-    (
-        "support_resolution",
-        "Support, communication & resolution failure",
-        re.compile(
-            r" customer care|customer support|helpline|call center|call centre|"
-            r"chat ?bot|bot support|no response|not responding|didn't respond|"
-            r"did not respond|unable to (?:reach|contact)|no one (?:answers|picks|respond)|"
-            r"phone (?:not|never) answered|complaint(?:s)? (?:not|un)resolve|"
-            r"no resolution|not resolved|unresolved|no solution|no follow.?up|nowhere|"
-            r"refund (?:pending|not|never|still)|money not returned|"
-            r"still waiting for refund|speak to (?:a )?(?:person|human|someone)|"
-            r"human support|actual customer care|escalat|ticket",
-            re.I,
-        ),
-    ),
     (
         "pricing_billing",
         "Pricing, billing & payment transparency",
@@ -105,20 +94,17 @@ _THEME_PATTERNS: tuple[tuple[str, str, re.Pattern[str]], ...] = (
         ),
     ),
     (
-        "booking_scheduling",
-        "Booking reliability & scheduling",
+        "support_resolution",
+        "Support, communication & resolution failure",
         re.compile(
-            r"no professional|professional (?:did not|didn't|not|never) "
-            r"(?:arrive|come|show)|(?:didn't|did not|not) arrived|no show|"
-            r"booking (?:was |got |been )?(?:cancel|auto.?cancel)|"
-            r"cancel(?:led|ed) (?:my|the) booking|cancel(?:s|ing|ed) the booking|"
-            r"reschedul|time slot|slot(?:s)? (?:unavailable|not available|full)|"
-            r"instant help (?:not|un)available|no instant help|"
-            r"insta help (?:not|isn't|is not) available|"
-            r"(?:late|delay|waiting|waited|hours?) (?:for|after|before) "
-            r"(?:service|professional| technician)|service not available|"
-            r"not serviceable|pin ?code|area not|location (?:issue|wrong)|"
-            r"booking confirmation|came late|arrived late|missed (?:the )?(?:booking|slot)",
+            r" customer care|customer support|helpline|call center|call centre|"
+            r"chat ?bot|bot support|no response|not responding|didn't respond|"
+            r"did not respond|unable to (?:reach|contact)|no one (?:answers|picks|respond)|"
+            r"phone (?:not|never) answered|complaint(?:s)? (?:not|un)resolve|"
+            r"no resolution|not resolved|unresolved|no solution|no follow.?up|nowhere|"
+            r"refund (?:pending|not|never|still)|money not returned|"
+            r"still waiting for refund|speak to (?:a )?(?:person|human|someone)|"
+            r"human support|actual customer care|escalat|ticket",
             re.I,
         ),
     ),
@@ -137,6 +123,24 @@ _THEME_PATTERNS: tuple[tuple[str, str, re.Pattern[str]], ...] = (
             r"job not done|work not done|service was not good|not up to the mark|"
             r"pre.?diagnos|specialist categor|separate categor|gas (?:is )?full|"
             r"gas refill|revisit is just|new problem on your ac",
+            re.I,
+        ),
+    ),
+    (
+        "booking_scheduling",
+        "Booking reliability & scheduling",
+        re.compile(
+            r"no professional|professional (?:did not|didn't|not|never) "
+            r"(?:arrive|come|show)|(?:didn't|did not|not) arrived|no show|"
+            r"booking (?:was |got |been )?(?:cancel|auto.?cancel)|"
+            r"cancel(?:led|ed) (?:my|the) booking|cancel(?:s|ing|ed) the booking|"
+            r"reschedul|time slot|slot(?:s)? (?:unavailable|not available|full)|"
+            r"instant help (?:not|un)available|no instant help|"
+            r"insta help (?:not|isn't|is not) available|"
+            r"(?:late|delay|waiting|waited|hours?) (?:for|after|before) "
+            r"(?:service|professional| technician)|service not available|"
+            r"not serviceable|pin ?code|area not|location (?:issue|wrong)|"
+            r"booking confirmation|came late|arrived late|missed (?:the )?(?:booking|slot)",
             re.I,
         ),
     ),
@@ -180,6 +184,20 @@ _THEME_PATTERNS: tuple[tuple[str, str, re.Pattern[str]], ...] = (
             re.I,
         ),
     ),
+)
+
+_DEALBREAKER = re.compile(
+    r"\b(never\s+again|never\s+book|will\s+not\s+(?:book|use|return)|won't\s+(?:book|use|return)|"
+    r"uninstall(?:ed|ing)?|deleted?\s+the\s+app|stop(?:ped)?\s+using|do\s+not\s+use|don't\s+use|"
+    r"worst|scam|fraud|cheat(?:ed|ing)?|theft|unsafe|harass|refund|money\s+back)\b",
+    re.I,
+)
+_SILENT_CHURN = re.compile(
+    r"\b(never\s+again|never\s+book|won't\s+(?:book|use|return)|will\s+not\s+(?:book|use|return)|"
+    r"did\s+not\s+(?:book|return|use)\s+again|didn't\s+(?:book|return|use)\s+again|"
+    r"stopped\s+using|stop\s+using|uninstall(?:ed)?|deleted?\s+the\s+app|"
+    r"switched\s+to|moved\s+to|use\s+(?:a\s+)?local|local\s+(?:vendor|provider|technician)\s+instead)\b",
+    re.I,
 )
 
 
@@ -263,6 +281,7 @@ def _load_documents(meta_db: Path) -> tuple[dict[str, dict[str, Any]], int]:
                 "source_file": payload.get("source_file", ""),
                 "source_url": payload.get("source_url", ""),
                 "author": payload.get("author", ""),
+                "rating": payload.get("rating"),
                 "parts": [],
             },
         )
@@ -364,6 +383,16 @@ def build_dashboard_data(meta_db: str | Path) -> DashboardData:
         )
         if example is None:
             example = _pick_example(items, pattern)
+        dealbreakers = sum(
+            1
+            for item in items
+            if (isinstance(item.get("rating"), (int, float)) and float(item["rating"]) <= 2.0)
+            or bool(_DEALBREAKER.search(item["norm"]))
+        )
+        silent_churners = sum(1 for item in items if _SILENT_CHURN.search(item["norm"]))
+        prevalence = (len(items) / len(deduplicated)) if deduplicated else 0.0
+        dealbreaker_pct = (dealbreakers / len(items)) if items else 0.0
+        impact_score = round((prevalence * 0.6 + dealbreaker_pct * 0.4) * 100, 1)
         themes.append(
             ProblemTheme(
                 key=key,
@@ -374,6 +403,10 @@ def build_dashboard_data(meta_db: str | Path) -> DashboardData:
                 categories=dict(
                     Counter(item["category"] or "unspecified" for item in items).most_common(6)
                 ),
+                impact_score=impact_score,
+                prevalence_pct=round(prevalence * 100, 1),
+                dealbreaker_pct=round(dealbreaker_pct * 100, 1),
+                silent_churner_count=silent_churners,
                 example_doc_id=example["doc_id"],
                 example_platform=example["platform"],
                 example_city=example["city"] or "unspecified",
@@ -382,7 +415,7 @@ def build_dashboard_data(meta_db: str | Path) -> DashboardData:
                 example_quote=_short_quote(example["text"]),
             )
         )
-    themes.sort(key=lambda theme: theme.count, reverse=True)
+    themes.sort(key=lambda theme: (-theme.impact_score, -theme.count))
 
     return DashboardData(
         total_documents=len(documents),
